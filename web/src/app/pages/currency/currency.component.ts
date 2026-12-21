@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +17,7 @@ import {
 type SortKey = 'display_name' | 'primary_value' | 'volume_primary_value' | 'spark_total_change';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-currency',
   standalone: true,
   imports: [CommonModule, FormsModule, SparklineComponent, HistoryChartComponent, RangePickerComponent, TypeNamePipe],

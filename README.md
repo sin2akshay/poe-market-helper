@@ -25,6 +25,40 @@ flowchart LR
 - **Frontend**: Angular 22 standalone components with signal inputs/outputs, `effect()`, `inject()`, and `takeUntilDestroyed()`. Chart.js hand-wrapped (no `ng2-charts`).
 - **Database**: Single SQLite file tracking every snapshot ever taken — two tables, 14 currency types, 9 unique-item categories.
 
+## 🌐 Hosted version (GitHub Pages)
+
+The dashboard is also published as a static site, refreshed hourly by
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml):
+
+**https://sin2akshay.github.io/poe-market-helper/**
+
+GitHub Pages can't run the Node server or SQLite, so the workflow does the
+server's job ahead of time:
+
+1. Restores the price-history database from the `data` branch (one
+   force-pushed commit holding `poe2-economy.sqlite.gz`, so the repo doesn't grow).
+2. `npm run ingest` takes a fresh poe.ninja snapshot, `npm run prune` keeps
+   14 days of history, and `npm run export:static` writes JSON files
+   (`web/public/data/`) for the latest snapshot plus per-item history.
+3. Builds the Angular app with the `static` configuration, which swaps
+   `ApiService` for `static-api.service.ts`. That service reads the JSON files
+   and does the sort/filter/Flip Finder logic in the browser.
+4. Deploys the result to Pages.
+
+Data is only as fresh as the last run (about hourly, matching poe.ninja's own
+refresh). To build the Pages version locally:
+
+```sh
+npm run ingest && npm run export:static
+cp -r data/assets web/public/assets
+cd web && npx ng build --configuration static --base-href /poe-market-helper/
+# output: web/dist/web/browser
+```
+
+One-time setup: repo **Settings → Pages → Build and deployment → Source:
+GitHub Actions**. Scheduled workflows are paused by GitHub after 60 days
+without repo activity; re-enable under the Actions tab if that happens.
+
 ## 🚀 Quick Start
 
 **Requirements**: Node.js 24+
@@ -117,7 +151,7 @@ poe/
 ## ⚠️ Limitations
 
 - **Flip Finder is a heuristic**, not a real order book. It uses poe.ninja's aggregate data (listing counts, price trends) — it can't see bid/ask spreads. See [docs/09-community-flip-tool-strategy-notes.md](docs/09-community-flip-tool-strategy-notes.md) for how this compares to a certain community flip tool with live spread data.
-- **No scheduling** — ingest is manual by design. History only accumulates when you run it.
+- **Scheduling** — locally, ingest is manual (history only accumulates when you run it). The hosted site is refreshed hourly by GitHub Actions and keeps 14 days of history.
 - **Single league** — auto-picks the current softcore challenge league.
 - **`node:sqlite` is experimental** — stable for this use case, but a Node upgrade could change its API.
 
@@ -152,7 +186,9 @@ terminal and `npm run dev:web` in another (proxies `/api` to the server).
 - `src/server.ts` — REST API (`/api/summary`, `/api/currency`, `/api/items`,
   `/api/flips`, plus `/history` variants) and static file server for the built
   Angular app
-- `web/` — Angular 19 dashboard (standalone components, Chart.js for charts)
+- `src/export-static.ts`, `src/prune.ts` — static-site JSON export and history pruning used by the Pages workflow
+- `src/enrich.ts` — icon/sparkline enrichment shared by the server and the exporter
+- `web/` — Angular 22 dashboard (standalone components, Chart.js for charts)
 
 ## Status / roadmap
 

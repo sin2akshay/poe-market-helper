@@ -4,3 +4,8 @@ web/dist/
 web/.angular/
 data/*.sqlite
 data/*.sqlite-*
+# generated for the GitHub Pages build
+web/public/data/
+web/public/assets/
+.claude/settings.local.json
+.claude/launch.json

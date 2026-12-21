@@ -1,6 +1,6 @@
 export const CONFIG = {
   // poe.ninja asks for a descriptive User-Agent identifying the app + a contact.
-  userAgent: "PoE2EconomyTracker/0.1.0 (contact: rock.sapphire@gmail.com)",
+  userAgent: "PoE2EconomyTracker/0.1.0 (+https://github.com/sin2akshay/poe-market-helper)",
 
   dbPath: new URL("../data/poe2-economy.sqlite", import.meta.url),
 

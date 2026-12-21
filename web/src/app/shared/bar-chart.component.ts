@@ -1,15 +1,8 @@
-import {
-  AfterViewInit,
-  Component,
-  effect,
-  ElementRef,
-  input,
-  OnDestroy,
-  viewChild
-} from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, effect, input, viewChild } from '@angular/core';
 import { Chart } from 'chart.js';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-bar-chart',
   standalone: true,
   template: `

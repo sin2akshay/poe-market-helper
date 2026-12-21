@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { forkJoin } from 'rxjs';
@@ -9,6 +9,7 @@ import { TypeNamePipe } from '../../core/type-name.pipe';
 import { SparklineComponent } from '../../shared/sparkline.component';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-overview',
   standalone: true,
   imports: [CommonModule, SparklineComponent, TypeNamePipe],

@@ -1,15 +1,8 @@
-import {
-  AfterViewInit,
-  Component,
-  effect,
-  ElementRef,
-  input,
-  OnDestroy,
-  viewChild
-} from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, effect, input, viewChild } from '@angular/core';
 import { Chart } from 'chart.js';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-sparkline',
   standalone: true,
   template: `<canvas #canvas width="100" height="28"></canvas>`,

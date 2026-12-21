@@ -1,9 +1,10 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONFIG } from "./config.ts";
+import { createEnricher } from "./enrich.ts";
 import {
   openDb,
   getLatestFetchedAt,
@@ -20,63 +21,10 @@ import {
 const PORT = Number(process.env.PORT ?? 4300);
 const WEB_DIST = fileURLToPath(new URL("../web/dist/web", import.meta.url));
 const ASSETS_DIR = fileURLToPath(new URL("../data/assets", import.meta.url));
-const MANIFEST_PATH = join(ASSETS_DIR, "manifest.json");
 
 const db = openDb();
 
-// Icon manifest written by `npm run fetch-assets`; reloaded when its mtime
-// changes so a re-fetch doesn't require a server restart.
-interface AssetManifest {
-  currency: Record<string, string>;
-  urls: Record<string, string>;
-  names?: Record<string, string>;
-}
-let manifest: AssetManifest = { currency: {}, urls: {} };
-let manifestMtime = 0;
-
-function getManifest(): AssetManifest {
-  try {
-    const mtime = statSync(MANIFEST_PATH).mtimeMs;
-    if (mtime !== manifestMtime) {
-      manifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
-      manifestMtime = mtime;
-    }
-  } catch {
-    /* no manifest yet — icons simply stay null */
-  }
-  return manifest;
-}
-
-function localItemIcon(iconUrl: string | null): string | null {
-  if (!iconUrl) return null;
-  const filename = getManifest().urls[iconUrl];
-  return filename ? `/assets/${filename}` : null;
-}
-
-function localCurrencyIcon(slug: string): string | null {
-  const filename = getManifest().currency[slug];
-  return filename ? `/assets/${filename}` : null;
-}
-
-/** Proper name from GGG metadata, falling back to title-cased slug. */
-function currencyDisplayName(slug: string): string {
-  const known = getManifest().names?.[slug];
-  if (known) return known;
-  return slug
-    .split("-")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
-
-/** Strips GGG tag markup: "Ezomyte [Wand]" -> "Ezomyte Wand", "[Sword|One Hand Sword]" -> "One Hand Sword". */
-function cleanCategory(category: string | null): string | null {
-  if (!category) return category;
-  return category
-    .replace(/\[([^\]|]+)\|([^\]]+)\]/g, "$2")
-    .replace(/\[([^\]]+)\]/g, "$1")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+const { enrichCurrency, enrichItem } = createEnricher(ASSETS_DIR, "/assets/");
 
 function json(res: import("node:http").ServerResponse, status: number, body: unknown) {
   const payload = JSON.stringify(body);
@@ -85,15 +33,6 @@ function json(res: import("node:http").ServerResponse, status: number, body: unk
     "Access-Control-Allow-Origin": "*",
   });
   res.end(payload);
-}
-
-function parseSparkline(json_: string | null): number[] {
-  if (!json_) return [];
-  try {
-    return JSON.parse(json_);
-  } catch {
-    return [];
-  }
 }
 
 const MIME: Record<string, string> = {
@@ -179,24 +118,6 @@ const server = createServer(async (req, res) => {
       const rates = getRates(db, summary.fetchedAt);
       return json(res, 200, { ...summary, ...rates });
     }
-
-    // Enrichment: parse sparklines and swap icons for locally cached copies
-    // (see fetch-assets.ts). Currency icons resolve by slug; item icons by
-    // the stored source URL.
-    const enrichCurrency = (l: any) => ({
-      ...l,
-      sparkline: parseSparkline(l.sparkline_json),
-      icon: localCurrencyIcon(l.item_id),
-      display_name: currencyDisplayName(l.item_id),
-    });
-    const enrichItem = (l: any) => ({
-      ...l,
-      sparkline: parseSparkline(l.sparkline_json),
-      corrupted: l.corrupted !== undefined ? Boolean(l.corrupted) : undefined,
-      icon: localItemIcon(l.icon),
-      category: cleanCategory(l.category),
-      base_type: l.base_type !== undefined ? cleanCategory(l.base_type) : undefined,
-    });
 
     if (url.pathname === "/api/insights") {
       if (fetchedAt === null) return json(res, 404, { error: "No data yet" });
