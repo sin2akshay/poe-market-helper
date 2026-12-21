@@ -46,6 +46,19 @@ jobs:
             git fetch --depth=1 origin "$DATA_BRANCH"
             git show "FETCH_HEAD:poe2-economy.sqlite.gz" | gunzip > data/poe2-economy.sqlite
             echo "Restored existing history."
+            # Icons downloaded by earlier runs that are not in master yet.
+            mkdir -p /tmp/extra && git archive FETCH_HEAD assets 2>/dev/null | tar -x -C /tmp/extra || true
+            if [ -d /tmp/extra/assets ]; then
+              cp -n /tmp/extra/assets/*.* data/assets/ 2>/dev/null || true
+              node -e '
+                const fs = require("fs");
+                const a = JSON.parse(fs.readFileSync("data/assets/manifest.json", "utf8"));
+                const b = JSON.parse(fs.readFileSync("/tmp/extra/assets/manifest.json", "utf8"));
+                for (const k of ["currency", "urls", "names"]) a[k] = { ...(b[k] || {}), ...(a[k] || {}) };
+                fs.writeFileSync("data/assets/manifest.json", JSON.stringify(a, null, 2));
+              '
+              echo "Restored extra icons."
+            fi
           else
             echo "No data branch yet - starting fresh."
           fi
@@ -68,7 +81,13 @@ jobs:
           git init -q -b "$DATA_BRANCH"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add poe2-economy.sqlite.gz
+          # Icons that are not in master (new items since the last commit of data/assets),
+          # so later runs reuse them instead of re-downloading.
+          (cd "$GITHUB_WORKSPACE" && git ls-files --others --exclude-standard data/assets) | while read -r f; do
+            mkdir -p assets && cp "$GITHUB_WORKSPACE/$f" assets/
+          done
+          if [ -d assets ]; then cp "$GITHUB_WORKSPACE/data/assets/manifest.json" assets/; fi
+          git add poe2-economy.sqlite.gz assets 2>/dev/null || git add poe2-economy.sqlite.gz
           git commit -q -m "Price history snapshot $(date -u +%FT%TZ)"
           git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$DATA_BRANCH"
 
