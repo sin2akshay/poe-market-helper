@@ -59,6 +59,28 @@ One-time setup: repo **Settings → Pages → Build and deployment → Source:
 GitHub Actions**. Scheduled workflows are paused by GitHub after 60 days
 without repo activity; re-enable under the Actions tab if that happens.
 
+### How the hourly workflow works
+
+Everything lives in [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
+
+**When it runs:** at minute 17 of every hour (cron `17 * * * *`, times are UTC), on every push to `master`, and on demand via **Actions → Update data and deploy to GitHub Pages → Run workflow**. Runs never overlap (`concurrency: pages`).
+
+**What each run does, in order:**
+
+| # | Step | What happens |
+|---|---|---|
+| 1 | Restore history | Pulls `poe2-economy.sqlite.gz` (and any extra icons) from the `data` branch. First ever run starts empty. |
+| 2 | Ingest | `npm run ingest` adds one poe.ninja snapshot to the database. |
+| 3 | Fetch icons | `npm run fetch-assets` checks the latest snapshot for items with no icon. If nothing is missing it exits without any network calls, which is almost every run, since new items only arrive with a new league. When something is missing it downloads it (trade-site metadata first, poe.ninja's own image as fallback). |
+| 4 | Prune | `npm run prune` keeps 14 days of history and sparklines for the latest snapshot only. |
+| 5 | Save history | Force-pushes the database (gzipped, about 150 KB per snapshot) plus any newly downloaded icons as a single commit on the `data` branch, so the repo history does not grow. |
+| 6 | Export + build | `npm run export:static` writes the JSON files; Angular is built with the `static` configuration. |
+| 7 | Deploy | Uploads the site and publishes it to GitHub Pages. |
+
+**Where to look:** the **Actions** tab lists every run with per-step logs (a red step 3 does not stop the deploy, icons are optional). The `data` branch holds the price history. The live data timestamp is shown on the Overview page ("updated …").
+
+**New league:** nothing to do. Item icons are picked up automatically by step 3. If the league name changes, history charts restart for the new league (history is filtered per league).
+
 ## 🚀 Quick Start
 
 **Requirements**: Node.js 24+
