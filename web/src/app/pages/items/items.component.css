@@ -1,4 +1,5 @@
 .toolbar {
+  flex-wrap: wrap;
   margin-bottom: 16px;
   display: flex;
   gap: 16px;
@@ -31,6 +32,7 @@
 }
 
 .history-header {
+  flex-wrap: wrap;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -45,4 +47,19 @@
   padding: 4px 10px;
   color: var(--text-muted);
   cursor: pointer;
+}
+
+@media (max-width: 640px) {
+  .toolbar {
+    gap: 10px;
+  }
+  .toolbar label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .toolbar input,
+  .toolbar select {
+    width: 100%;
+    box-sizing: border-box;
+  }
 }

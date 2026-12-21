@@ -5,6 +5,7 @@
 }
 
 .toolbar {
+  flex-wrap: wrap;
   margin-bottom: 16px;
   display: flex;
   gap: 16px;
@@ -54,4 +55,30 @@
 .recipe-steps ol {
   margin: 4px 0 8px 18px;
   padding: 0;
+}
+
+@media (max-width: 640px) {
+  .toolbar {
+    gap: 10px;
+  }
+  .toolbar label {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .toolbar input,
+  .toolbar select {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 640px) {
+  /* The step panel spans the whole (wider than the screen) table row; keep its text
+     as wide as the visible card so it wraps instead of running off the side. */
+  .recipe-steps td > * {
+    position: sticky;
+    left: 6px;
+    box-sizing: border-box;
+    width: calc(100vw - 52px);
+  }
 }

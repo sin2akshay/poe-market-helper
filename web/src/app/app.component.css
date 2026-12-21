@@ -113,3 +113,37 @@ nav a.active {
     margin-left: 0;
   }
 }
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 10px 12px;
+    gap: 8px 12px;
+  }
+  .brand-block {
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
+  }
+  .league-tag {
+    white-space: normal;
+  }
+  /* The nav gets its own row and scrolls sideways instead of overflowing the page. */
+  nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  nav a {
+    white-space: nowrap;
+    flex: none;
+  }
+  .header-right {
+    margin-left: auto;
+  }
+  .content {
+    padding: 12px;
+  }
+}

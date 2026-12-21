@@ -103,6 +103,8 @@ input {
 }
 
 .card {
+  /* Wide tables scroll inside their card instead of stretching the whole page. */
+  overflow-x: auto;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -216,4 +218,14 @@ input[type='search'] {
 .range-count {
   font-size: 12px;
   white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 12px;
+  }
+  th,
+  td {
+    padding: 8px 6px;
+  }
 }
