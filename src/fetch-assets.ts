@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { openDb, getLatestFetchedAt } from "./db.ts";
 import { CONFIG } from "./config.ts";
+import { fetchCurrencyExchangeOverview } from "./poeninja/client.ts";
 
 const ASSETS_DIR = fileURLToPath(new URL("../data/assets", import.meta.url));
 const MANIFEST_PATH = join(ASSETS_DIR, "manifest.json");
@@ -88,6 +89,17 @@ async function downloadAll(
   return downloaded;
 }
 
+/** Drops manifest entries whose image file is not on disk (failed download) so the UI shows no icon instead of a broken one. */
+function dropMissingFiles(manifest: Manifest): void {
+  const present = (f: string) => existsSync(join(ASSETS_DIR, f));
+  for (const key of Object.keys(manifest.currency)) {
+    if (!present(manifest.currency[key])) delete manifest.currency[key];
+  }
+  for (const key of Object.keys(manifest.urls)) {
+    if (!present(manifest.urls[key])) delete manifest.urls[key];
+  }
+}
+
 async function main() {
   mkdirSync(ASSETS_DIR, { recursive: true });
   const manifest = loadManifest();
@@ -106,6 +118,11 @@ async function main() {
        WHERE fetched_at = ? AND icon IS NOT NULL AND icon != ''`,
     )
     .all(fetchedAt) as Array<{ icon: string }>;
+  const currencyRows = db
+    .prepare(
+      `SELECT DISTINCT item_id, overview_type, league FROM currency_snapshots WHERE fetched_at = ?`,
+    )
+    .all(fetchedAt) as Array<{ item_id: string; overview_type: string; league: string }>;
   db.close();
 
   const itemEntries = itemIcons.map(({ icon }) => {
@@ -114,8 +131,24 @@ async function main() {
     return { url: icon, filename };
   });
   console.log(`Item icons: ${itemEntries.length} referenced in latest snapshot`);
-  const itemsDownloaded = await downloadAll(itemEntries);
+
+  // New items only appear at a new league, so most runs have nothing to do:
+  // bail out before touching the network unless an icon is actually missing.
+  const missingItemIcons = itemEntries.filter((e) => !existsSync(join(ASSETS_DIR, e.filename)));
+  const unmapped = () => currencyRows.filter((r) => !(r.item_id in manifest.currency));
+  if (missingItemIcons.length === 0 && unmapped().length === 0) {
+    console.log("Nothing missing - all icons already cached.");
+    return;
+  }
+
+  const itemsDownloaded = await downloadAll(missingItemIcons);
   console.log(`  downloaded ${itemsDownloaded} new (rest already cached)`);
+  if (unmapped().length === 0) {
+    dropMissingFiles(manifest);
+    writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
+    return;
+  }
+  console.log(`${unmapped().length} currency lines have no icon yet`);
 
   // --- Currency icons (one-time static metadata fetch) ---
   console.log("Currency icons: fetching trade static metadata…");
@@ -152,6 +185,34 @@ async function main() {
     console.warn("  item icons still work; re-run later for currency icons.");
   }
 
+  // --- Fallback: poe.ninja's own image for anything the trade metadata lacks ---
+  // (items added after the trade-site list we know about, e.g. a new league).
+  const stillMissing = unmapped();
+  if (stillMissing.length > 0) {
+    console.log(`Fallback: ${stillMissing.length} still unmapped - using poe.ninja images`);
+    const entries: Array<{ url: string; filename: string }> = [];
+    const types = [...new Set(stillMissing.map((r) => r.overview_type))];
+    const league = stillMissing[0].league;
+    for (const type of types) {
+      try {
+        const overview = await fetchCurrencyExchangeOverview(league, type);
+        for (const item of overview.items) {
+          if (!item.image || item.id in manifest.currency) continue;
+          const filename = urlToFilename(item.image);
+          manifest.currency[item.id] = filename;
+          manifest.names[item.id] ??= item.name;
+          manifest.urls[item.image] = filename;
+          entries.push({ url: item.image, filename });
+        }
+      } catch (err) {
+        console.warn(`  poe.ninja ${type} failed: ${(err as Error).message}`);
+      }
+    }
+    const downloaded = await downloadAll(entries);
+    console.log(`  downloaded ${downloaded} fallback icons`);
+  }
+
+  dropMissingFiles(manifest);
   writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2));
   console.log(`Manifest written: ${MANIFEST_PATH}`);
 }
