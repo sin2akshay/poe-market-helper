@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { CONFIG } from "./config.ts";
 import { createEnricher } from "./enrich.ts";
 import { historyKey } from "./history-key.ts";
+import { computeRecipeFlips } from "./recipes.ts";
 import { getSignalIndex, withSignals } from "./signals.ts";
 import {
   openDb,
@@ -72,6 +73,15 @@ write("insights.json", {
   mostVolatile: insights.mostVolatile.map(enrichCurrency),
   itemGainers: (insights.itemGainers as any[]).map(enrichItem),
   itemLosers: (insights.itemLosers as any[]).map(enrichItem),
+});
+
+const exPerDiv = getRates(db, fetchedAt).exaltedPerDivine;
+write("recipes.json", {
+  fetchedAt,
+  recipes: computeRecipeFlips(getCurrencySnapshot(db, { fetchedAt }).map(enrichCurrency) as any[], {
+    // Hide margins under 5 exalted: not worth the manual bench work.
+    minProfit: exPerDiv ? 5 / exPerDiv : 0,
+  }),
 });
 
 const currencyIds = new Set<string>();

@@ -16,6 +16,7 @@ import {
   ItemLine,
   ItemResponse,
   Meta,
+  RecipesResponse,
   Summary
 } from './models';
 
@@ -59,6 +60,10 @@ export class ApiService {
 
   getMeta(): Observable<Meta> {
     return this.http.get<Meta>(`${this.base}/meta.json`);
+  }
+
+  getRecipes(): Observable<RecipesResponse> {
+    return this.http.get<RecipesResponse>(`${this.base}/recipes.json`);
   }
 
   getInsights(): Observable<Insights> {

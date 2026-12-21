@@ -1,0 +1,112 @@
+// Deterministic Forgemaster's Bench (reforging bench) recipes, priced from the
+// latest snapshot. Only recipes whose result is NOT random are included, so the
+// profit is a real number, not an expected value.
+//
+// Verified 2026-12-21 against ConquestCapped's 1.0 Liquid Emotions guide and
+// Maxroll's reforging guide: three of the same Liquid Emotion upgrade to one of
+// the next tier. The "Potent" and "Ancient" variants sit outside this line and
+// cannot be upgraded. The bench's gold cost is not published, so it is not
+// subtracted - this is profit before gold.
+
+/** Lowest to highest tier. Ids are the poe.ninja currency ids. */
+export const EMOTION_LADDER = [
+  "diluted-liquid-ire",
+  "diluted-liquid-guilt",
+  "diluted-liquid-greed",
+  "liquid-paranoia",
+  "liquid-envy",
+  "liquid-disgust",
+  "liquid-despair",
+  "concentrated-liquid-fear",
+  "concentrated-liquid-suffering",
+  "concentrated-liquid-isolation",
+];
+
+export const RECIPE_RATIO = 3;
+
+export interface RecipeLineInput {
+  item_id: string;
+  display_name: string;
+  icon: string | null;
+  primary_value: number;
+  volume_primary_value: number | null;
+}
+
+export interface RecipeFlip {
+  fromId: string;
+  fromName: string;
+  fromIcon: string | null;
+  toId: string;
+  toName: string;
+  toIcon: string | null;
+  /** Number of bench upgrades chained (1 = 3 -> 1, 2 = 9 -> 3 -> 1, ...). */
+  steps: number;
+  /** How many of the starting item you need to buy. */
+  inputCount: number;
+  /** Prices in divine. */
+  unitPrice: number;
+  outputPrice: number;
+  cost: number;
+  profit: number;
+  profitPct: number;
+  /** Traded volume (divine) of the thinner side. Low means hard to buy or sell. */
+  minVolume: number;
+  lowVolume: boolean;
+}
+
+export interface RecipeOptions {
+  minProfitPct?: number;
+  /** Minimum absolute profit in divine, so tiny margins on cheap items are hidden. */
+  minProfit?: number;
+  /** Hide recipes where either side traded less than this (divine). */
+  hideBelowVolume?: number;
+  lowVolumeBelow?: number;
+  /** Skip chains needing more inputs than this: too much manual bench work, and buying that many moves the price. */
+  maxInputs?: number;
+  maxResults?: number;
+}
+
+export function computeRecipeFlips(lines: RecipeLineInput[], opts: RecipeOptions = {}): RecipeFlip[] {
+  const minProfitPct = opts.minProfitPct ?? 10;
+  const minProfit = opts.minProfit ?? 0;
+  const hideBelow = opts.hideBelowVolume ?? 1;
+  const lowBelow = opts.lowVolumeBelow ?? 20;
+  const maxInputs = opts.maxInputs ?? 27;
+  const byId = new Map(lines.map((l) => [l.item_id, l]));
+  const out: RecipeFlip[] = [];
+
+  for (let i = 0; i < EMOTION_LADDER.length - 1; i++) {
+    const from = byId.get(EMOTION_LADDER[i]);
+    if (!from || !(from.primary_value > 0)) continue;
+    for (let j = i + 1; j < EMOTION_LADDER.length; j++) {
+      const to = byId.get(EMOTION_LADDER[j]);
+      if (!to || !(to.primary_value > 0)) continue;
+      const steps = j - i;
+      const inputCount = RECIPE_RATIO ** steps;
+      if (inputCount > maxInputs) break;
+      const cost = inputCount * from.primary_value;
+      const profit = to.primary_value - cost;
+      const profitPct = (profit / cost) * 100;
+      const minVolume = Math.min(from.volume_primary_value ?? 0, to.volume_primary_value ?? 0);
+      if (profitPct < minProfitPct || profit < minProfit || minVolume < hideBelow) continue;
+      out.push({
+        fromId: from.item_id,
+        fromName: from.display_name,
+        fromIcon: from.icon,
+        toId: to.item_id,
+        toName: to.display_name,
+        toIcon: to.icon,
+        steps,
+        inputCount,
+        unitPrice: from.primary_value,
+        outputPrice: to.primary_value,
+        cost,
+        profit,
+        profitPct: Math.round(profitPct * 10) / 10,
+        minVolume,
+        lowVolume: minVolume < lowBelow,
+      });
+    }
+  }
+  return out.sort((a, b) => b.profitPct - a.profitPct).slice(0, opts.maxResults ?? 6);
+}

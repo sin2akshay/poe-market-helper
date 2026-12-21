@@ -9,7 +9,7 @@
     "fetch-assets": "node --experimental-sqlite src/fetch-assets.ts",
     "prune": "node --experimental-sqlite src/prune.ts",
     "export:static": "node --experimental-sqlite src/export-static.ts",
-    "test": "node --test src/",
+    "test": "node --test src/*.test.ts",
     "query": "node --experimental-sqlite src/query.ts",
     "server": "node --experimental-sqlite src/server.ts",
     "build:web": "cd web && npm run build",

@@ -172,3 +172,26 @@ export interface Meta {
   currencyExchangeTypes: string[];
   stashItemTypes: string[];
 }
+
+export interface RecipeFlip {
+  fromId: string;
+  fromName: string;
+  fromIcon: string | null;
+  toId: string;
+  toName: string;
+  toIcon: string | null;
+  steps: number;
+  inputCount: number;
+  unitPrice: number;
+  outputPrice: number;
+  cost: number;
+  profit: number;
+  profitPct: number;
+  minVolume: number;
+  lowVolume: boolean;
+}
+
+export interface RecipesResponse {
+  fetchedAt: number;
+  recipes: RecipeFlip[];
+}

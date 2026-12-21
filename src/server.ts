@@ -5,6 +5,7 @@ import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONFIG } from "./config.ts";
 import { createEnricher } from "./enrich.ts";
+import { computeRecipeFlips } from "./recipes.ts";
 import { getSignalIndex, withSignals } from "./signals.ts";
 import {
   openDb,
@@ -178,6 +179,16 @@ const server = createServer(async (req, res) => {
       const id = url.searchParams.get("id");
       if (!id) return json(res, 400, { error: "id query param required" });
       return json(res, 200, { itemId: id, points: getItemHistory(db, id) });
+    }
+
+    if (url.pathname === "/api/recipes") {
+      if (fetchedAt === null) return json(res, 404, { error: "No data yet" });
+      const exPerDiv = getRates(db, fetchedAt).exaltedPerDivine;
+      const lines = getCurrencySnapshot(db, { fetchedAt }).map(enrichCurrency) as any[];
+      return json(res, 200, {
+        fetchedAt,
+        recipes: computeRecipeFlips(lines, { minProfit: exPerDiv ? 5 / exPerDiv : 0 }),
+      });
     }
 
     if (url.pathname === "/api/flips") {

@@ -8,6 +8,7 @@ import {
   Insights,
   ItemResponse,
   Meta,
+  RecipesResponse,
   Summary
 } from './models';
 
@@ -75,5 +76,9 @@ export class ApiService {
     if (opts.minVolume !== undefined) params.set('minVolume', String(opts.minVolume));
     if (opts.limit !== undefined) params.set('limit', String(opts.limit));
     return this.http.get<FlipsResponse>(`${this.base}/flips?${params.toString()}`);
+  }
+
+  getRecipes(): Observable<RecipesResponse> {
+    return this.http.get<RecipesResponse>(`${this.base}/recipes`);
   }
 }

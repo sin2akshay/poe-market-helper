@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { DenomService } from '../../core/denom.service';
-import { FlipCurrencyLine, FlipItemLine } from '../../core/models';
+import { FlipCurrencyLine, FlipItemLine, RecipeFlip } from '../../core/models';
 import { TypeNamePipe } from '../../core/type-name.pipe';
 import { SparklineComponent } from '../../shared/sparkline.component';
 
@@ -28,6 +28,8 @@ export class FlipsComponent implements OnInit {
   currencies: FlipCurrencyLine[] = [];
   liquidItems: FlipItemLine[] = [];
   snipes: FlipItemLine[] = [];
+  recipes: RecipeFlip[] = [];
+  openRecipe: string | null = null;
 
   private matches(name: string, category: string | null): boolean {
     const q = this.query.trim().toLowerCase();
@@ -53,6 +55,19 @@ export class FlipsComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.api
+      .getRecipes()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (r) => (this.recipes = r.recipes), error: () => (this.recipes = []) });
+  }
+
+  recipeKey(r: RecipeFlip): string {
+    return `${r.fromId}>${r.toId}`;
+  }
+
+  toggleRecipe(r: RecipeFlip): void {
+    const k = this.recipeKey(r);
+    this.openRecipe = this.openRecipe === k ? null : k;
   }
 
   load(): void {

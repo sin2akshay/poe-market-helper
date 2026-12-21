@@ -163,4 +163,57 @@
       </tbody>
     </table>
   </div>
+
+  @if (recipes.length) {
+    <div class="strategy-header">
+      <p class="section-label">Bench recipes — 3-to-1 upgrades (manual, small)</p>
+      <p class="muted strategy-hint">
+        Only shown when the profit is worth the manual work at the Forgemaster's Bench.
+        Three of one Liquid Emotion make one of the next tier (guaranteed, not random). Click a row for the steps.
+      </p>
+    </div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Upgrade</th>
+            <th class="num">Buy</th>
+            <th class="num">Profit</th>
+            <th class="num">Profit %</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of recipes; track recipeKey(r)) {
+            <tr class="row" (click)="toggleRecipe(r)">
+              <td><span class="name-cell">@if (r.toIcon) {<img class="game-icon" [src]="r.toIcon" [alt]="r.toName" loading="lazy" />}{{ r.fromName }} → {{ r.toName }}</span>
+                @if (r.lowVolume) { <span class="tier" data-tier="thin" title="Little trading volume: hard to buy the inputs or sell the result at this price">low volume</span> }
+              </td>
+              <td class="num">{{ r.inputCount }} × {{ r.fromName }}</td>
+              <td class="num positive">+{{ denom.format(r.profit) }}</td>
+              <td class="num positive">+{{ r.profitPct }}%</td>
+            </tr>
+            @if (openRecipe === recipeKey(r)) {
+              <tr class="recipe-steps">
+                <td colspan="4">
+                  <ol>
+                    <li>Buy {{ r.inputCount }} × {{ r.fromName }} at {{ denom.format(r.unitPrice) }} each = {{ denom.format(r.cost) }}.</li>
+                    <li>At the Forgemaster's Bench, combine them in groups of 3
+                      @if (r.steps > 1) {({{ r.steps }} rounds, each round upgrades one tier)}
+                      to make 1 × {{ r.toName }}.</li>
+                    <li>Sell it for about {{ denom.format(r.outputPrice) }}.</li>
+                    <li>Profit: {{ denom.format(r.outputPrice) }} − {{ denom.format(r.cost) }} = <strong>{{ denom.format(r.profit) }}</strong> (+{{ r.profitPct }}%).</li>
+                  </ol>
+                  <p class="muted">
+                    Prices are poe.ninja averages, not live quotes, so buying {{ r.inputCount }} may cost more and the
+                    sale may fill lower. The bench's gold cost is not subtracted. Recent trading volume of the thinner
+                    side: {{ fmtVolume(r.minVolume) }} {{ denom.suffix() }}.
+                  </p>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
 }
