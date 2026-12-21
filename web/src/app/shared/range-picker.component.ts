@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 export type HistoryRange = '24h' | '7d' | '30d' | 'all';
 
@@ -18,6 +18,7 @@ export function filterByRange<T extends { fetched_at: number }>(
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-range-picker',
   standalone: true,
   template: `

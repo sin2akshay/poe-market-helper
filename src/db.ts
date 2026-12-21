@@ -232,13 +232,15 @@ export function getCurrencySnapshot(
     .all(opts.fetchedAt) as CurrencyLine[];
 }
 
-export function getCurrencyHistory(db: DatabaseSync, itemId: string) {
+/** `league` (optional) keeps a series from mixing data across league resets. */
+export function getCurrencyHistory(db: DatabaseSync, itemId: string, league?: string) {
   return db
     .prepare(
       `SELECT fetched_at, primary_value, volume_primary_value
-       FROM currency_snapshots WHERE item_id = ? ORDER BY fetched_at ASC`,
+       FROM currency_snapshots WHERE item_id = ? AND (? IS NULL OR league = ?)
+       ORDER BY fetched_at ASC`,
     )
-    .all(itemId) as Array<{ fetched_at: number; primary_value: number; volume_primary_value: number | null }>;
+    .all(itemId, league ?? null, league ?? null) as Array<{ fetched_at: number; primary_value: number; volume_primary_value: number | null }>;
 }
 
 export interface ItemLine {
@@ -304,13 +306,14 @@ export function getItemSnapshot(
     .all(...params) as ItemLine[];
 }
 
-export function getItemHistory(db: DatabaseSync, itemId: string) {
+export function getItemHistory(db: DatabaseSync, itemId: string, league?: string) {
   return db
     .prepare(
       `SELECT fetched_at, primary_value, listing_count
-       FROM item_snapshots WHERE item_id = ? ORDER BY fetched_at ASC`,
+       FROM item_snapshots WHERE item_id = ? AND (? IS NULL OR league = ?)
+       ORDER BY fetched_at ASC`,
     )
-    .all(itemId) as Array<{ fetched_at: number; primary_value: number; listing_count: number | null }>;
+    .all(itemId, league ?? null, league ?? null) as Array<{ fetched_at: number; primary_value: number; listing_count: number | null }>;
 }
 
 /**
@@ -334,14 +337,15 @@ export function getRates(db: DatabaseSync, fetchedAt: number) {
 }
 
 /** Divine price expressed in exalted/chaos across every snapshot — the core inflation signal. */
-export function getRatioHistory(db: DatabaseSync) {
+export function getRatioHistory(db: DatabaseSync, league?: string) {
   const rows = db
     .prepare(
       `SELECT fetched_at, item_id, primary_value FROM currency_snapshots
        WHERE item_id IN ('exalted', 'chaos') AND overview_type = 'Currency'
+             AND (? IS NULL OR league = ?)
        ORDER BY fetched_at ASC`,
     )
-    .all() as Array<{ fetched_at: number; item_id: string; primary_value: number }>;
+    .all(league ?? null, league ?? null) as Array<{ fetched_at: number; item_id: string; primary_value: number }>;
   const byTime = new Map<number, { exaltedPerDivine?: number; chaosPerDivine?: number }>();
   for (const r of rows) {
     const entry = byTime.get(r.fetched_at) ?? {};
@@ -373,7 +377,7 @@ function sparklineVolatility(sparklineJson: string | null): number {
   return stddev(diffs);
 }
 
-export function getInsights(db: DatabaseSync, fetchedAt: number) {
+export function getInsights(db: DatabaseSync, fetchedAt: number, league?: string) {
   const rates = getRates(db, fetchedAt);
 
   const currencyBreadth = db
@@ -485,7 +489,7 @@ export function getInsights(db: DatabaseSync, fetchedAt: number) {
   return {
     fetchedAt,
     rates,
-    ratioHistory: getRatioHistory(db),
+    ratioHistory: getRatioHistory(db, league),
     breadth: { currency: currencyBreadth, items: itemBreadth },
     categoryPulse,
     gainers,

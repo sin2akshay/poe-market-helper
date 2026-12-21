@@ -1,0 +1,95 @@
+name: Update data and deploy to GitHub Pages
+
+# Hourly: pull a fresh poe.ninja snapshot, rebuild the static JSON the
+# dashboard reads, and publish the Angular site to GitHub Pages.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+permissions:
+  contents: write # push the `data` branch that stores price history
+  pages: write
+  id-token: write
+
+# One run at a time so the history database is never updated concurrently.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  DATA_BRANCH: data
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Price history lives in a SQLite file on an orphan `data` branch (one
+      # commit, force-pushed each run, so the repo does not grow).
+      - name: Restore history database
+        run: |
+          mkdir -p data
+          if git ls-remote --exit-code --heads origin "$DATA_BRANCH" >/dev/null 2>&1; then
+            git fetch --depth=1 origin "$DATA_BRANCH"
+            git show "FETCH_HEAD:poe2-economy.sqlite.gz" | gunzip > data/poe2-economy.sqlite
+            echo "Restored existing history."
+          else
+            echo "No data branch yet - starting fresh."
+          fi
+
+      - name: Ingest poe.ninja snapshot
+        run: npm run ingest
+
+      - name: Fetch any new icons
+        run: npm run fetch-assets
+        continue-on-error: true # icons are cosmetic; keep the data flowing
+
+      - name: Prune history
+        run: npm run prune
+
+      - name: Save history database
+        run: |
+          mkdir -p /tmp/data-branch
+          gzip -9 -c data/poe2-economy.sqlite > /tmp/data-branch/poe2-economy.sqlite.gz
+          cd /tmp/data-branch
+          git init -q -b "$DATA_BRANCH"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add poe2-economy.sqlite.gz
+          git commit -q -m "Price history snapshot $(date -u +%FT%TZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" "$DATA_BRANCH"
+
+      - name: Export static JSON
+        run: |
+          npm run export:static
+          cp -r data/assets web/public/assets
+
+      - name: Build site
+        working-directory: web
+        run: |
+          npm ci
+          npx ng build --configuration static --base-href "/${GITHUB_REPOSITORY#*/}/"
+          # Pages serves 404.html for unknown paths: reuse the SPA shell so deep links work.
+          cp dist/web/browser/index.html dist/web/browser/404.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist/web/browser
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -1,16 +1,9 @@
-import {
-  AfterViewInit,
-  Component,
-  effect,
-  ElementRef,
-  input,
-  OnDestroy,
-  viewChild
-} from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, effect, input, viewChild } from '@angular/core';
 import { Chart } from 'chart.js';
 import { HistoryPoint } from '../core/models';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-history-chart',
   standalone: true,
   template: `
