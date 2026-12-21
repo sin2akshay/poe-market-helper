@@ -40,6 +40,8 @@ export interface RecipeFlip {
   toIcon: string | null;
   /** Number of bench upgrades chained (1 = 3 -> 1, 2 = 9 -> 3 -> 1, ...). */
   steps: number;
+  /** Each round of the chain: how many of which tier you hold, from the purchase to the final item. */
+  chain: Array<{ name: string; count: number }>;
   /** How many of the starting item you need to buy. */
   inputCount: number;
   /** Prices in divine. */
@@ -96,6 +98,10 @@ export function computeRecipeFlips(lines: RecipeLineInput[], opts: RecipeOptions
         toName: to.display_name,
         toIcon: to.icon,
         steps,
+        chain: Array.from({ length: steps + 1 }, (_, k) => ({
+          name: byId.get(EMOTION_LADDER[i + k])?.display_name ?? EMOTION_LADDER[i + k],
+          count: RECIPE_RATIO ** (steps - k),
+        })),
         inputCount,
         unitPrice: from.primary_value,
         outputPrice: to.primary_value,

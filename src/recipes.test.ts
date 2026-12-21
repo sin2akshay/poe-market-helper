@@ -31,3 +31,10 @@ test("chains above the input cap are skipped", () => {
   assert.equal(computeRecipeFlips(lines, { minProfitPct: 0 }).length, 0); // 3^5 = 243 inputs
   assert.equal(computeRecipeFlips(lines, { minProfitPct: 0, maxInputs: 243 }).length, 1);
 });
+
+test("chain lists every round with counts", () => {
+  const lines = [line(EMOTION_LADDER[6], 0.259), line(EMOTION_LADDER[9], 8.39)];
+  const [r] = computeRecipeFlips(lines, { minProfitPct: 0 });
+  assert.deepEqual(r.chain.map((c) => c.count), [27, 9, 3, 1]);
+  assert.equal(r.chain[1].name, EMOTION_LADDER[7]); // not in the lines -> falls back to its id
+});

@@ -181,6 +181,7 @@ export interface RecipeFlip {
   toName: string;
   toIcon: string | null;
   steps: number;
+  chain: Array<{ name: string; count: number }>;
   inputCount: number;
   unitPrice: number;
   outputPrice: number;

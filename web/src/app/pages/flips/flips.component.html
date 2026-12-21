@@ -197,9 +197,9 @@
                 <td colspan="4">
                   <ol>
                     <li>Buy {{ r.inputCount }} × {{ r.fromName }} at {{ denom.format(r.unitPrice) }} each = {{ denom.format(r.cost) }}.</li>
-                    <li>At the Forgemaster's Bench, combine them in groups of 3
-                      @if (r.steps > 1) {({{ r.steps }} rounds, each round upgrades one tier)}
-                      to make 1 × {{ r.toName }}.</li>
+                    <li>At the Forgemaster's Bench, put 3 of the same item in and take 1 of the next tier out. Repeat until you have one:
+                      @for (c of r.chain; track c.name; let last = $last) {<strong>{{ c.count }} × {{ c.name }}</strong>@if (!last) { → }}.
+                      @if (r.steps > 1) {That is {{ r.steps }} rounds: each round turns every group of 3 into 1 of the next tier.}</li>
                     <li>Sell it for about {{ denom.format(r.outputPrice) }}.</li>
                     <li>Profit: {{ denom.format(r.outputPrice) }} − {{ denom.format(r.cost) }} = <strong>{{ denom.format(r.profit) }}</strong> (+{{ r.profitPct }}%).</li>
                   </ol>
