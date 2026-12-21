@@ -163,6 +163,24 @@ input {
   white-space: nowrap;
 }
 
+/* Names wrap onto a second line instead of being clipped; the category pill
+   shrinks (ellipsis) first so long names keep room. */
+.list-row .name-cell {
+  white-space: normal;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  min-width: 110px;
+}
+
+.list-row .badge {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 122px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .list-row .val {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
