@@ -35,6 +35,8 @@ export interface CurrencyExchangeLine {
 
 export interface CurrencyExchangeOverview {
   core: EconomyCore;
+  /** Metadata (name, icon image) for every line in this overview; `core.items` only covers the core currencies. */
+  items: EconomyCore["items"];
   lines: CurrencyExchangeLine[];
 }
 
