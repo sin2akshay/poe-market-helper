@@ -128,7 +128,7 @@ export class ApiService {
                     l.spark_total_change !== null &&
                     !['divine', 'exalted', 'chaos'].includes(l.item_id)
                 )
-                .sort((a, b) => (b.volume_primary_value ?? 0) - (a.volume_primary_value ?? 0))
+                .sort((a, b) => (b.signals?.score ?? 0) - (a.signals?.score ?? 0) || (b.volume_primary_value ?? 0) - (a.volume_primary_value ?? 0))
                 .slice(0, limit)
                 .map(
                   (l) =>
@@ -144,7 +144,9 @@ export class ApiService {
               const movers = all.lines.filter(
                 (l) => l.listing_count !== null && (l.spark_total_change ?? -Infinity) >= minChange
               );
+              // Liquidity-adjusted score first (see src/signals.ts), raw % change as tiebreak.
               const byChange = (a: ItemLine, b: ItemLine) =>
+                (b.signals?.score ?? 0) - (a.signals?.score ?? 0) ||
                 (b.spark_total_change ?? 0) - (a.spark_total_change ?? 0);
               const asFlip = (l: ItemLine) => ({ ...l, kind: 'item' }) as unknown as FlipItemLine;
 

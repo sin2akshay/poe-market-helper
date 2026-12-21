@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { CONFIG } from "./config.ts";
 import { createEnricher } from "./enrich.ts";
 import { historyKey } from "./history-key.ts";
+import { getSignalIndex, withSignals } from "./signals.ts";
 import {
   openDb,
   getLatestFetchedAt,
@@ -44,8 +45,9 @@ const slim = <T extends { sparkline_json?: unknown }>(l: T) => {
   const { sparkline_json: _drop, ...rest } = l;
   return rest;
 };
-const enrichCurrency = (l: any) => slim(enrichers.enrichCurrency(l));
-const enrichItem = (l: any) => slim(enrichers.enrichItem(l));
+const signalIndex = getSignalIndex(db, fetchedAt, league);
+const enrichCurrency = (l: any) => slim(withSignals(enrichers.enrichCurrency(l), "currency", signalIndex.currency));
+const enrichItem = (l: any) => slim(withSignals(enrichers.enrichItem(l), "item", signalIndex.items));
 
 rmSync(outDir, { recursive: true, force: true });
 function write(rel: string, body: unknown) {

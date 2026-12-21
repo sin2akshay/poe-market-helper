@@ -1,3 +1,16 @@
+export type DepthTier = 'thin' | 'medium' | 'deep';
+
+/** History-based signals attached to each line by the exporter/server (src/signals.ts). */
+export interface Signals {
+  vsMedian: number | null;
+  vsMedian3d: number | null;
+  held: number | null;
+  historyHours: number;
+  volumeRatio: number | null;
+  tier: DepthTier;
+  score: number;
+}
+
 export interface Summary {
   league: string | null;
   fetchedAt: number;
@@ -34,6 +47,7 @@ export interface InsightCurrencyLine {
   spark_total_change: number | null;
   sparkline: number[];
   volatility?: number;
+  signals?: Signals;
 }
 
 export interface InsightItemLine {
@@ -79,6 +93,7 @@ export interface CurrencyLine {
   max_volume_rate: number | null;
   spark_total_change: number | null;
   sparkline: number[];
+  signals?: Signals;
 }
 
 export interface CurrencyResponse {
@@ -101,6 +116,7 @@ export interface ItemLine {
   corrupted: boolean;
   spark_total_change: number | null;
   sparkline: number[];
+  signals?: Signals;
 }
 
 export interface ItemResponse {
@@ -121,6 +137,7 @@ export interface FlipCurrencyLine {
   listing_count: null;
   spark_total_change: number;
   sparkline: number[];
+  signals?: Signals;
 }
 
 export interface FlipItemLine {
@@ -133,6 +150,7 @@ export interface FlipItemLine {
   listing_count: number;
   spark_total_change: number;
   sparkline: number[];
+  signals?: Signals;
 }
 
 export interface FlipsResponse {

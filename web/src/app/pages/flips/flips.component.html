@@ -4,7 +4,7 @@
     — a liquid market you can enter and exit fast. Currencies below have true trade volume
     from the in-game Currency Exchange; unique items only expose listing counts (a supply
     proxy), so item liquidity is approximate. This is still poe.ninja aggregate data, not
-    live bid/ask quotes — verify on the trade site before acting.
+    live bid/ask quotes — verify on the trade site before acting. Rows are ranked by <strong>Score</strong>: distance from the stored-history median × market depth × how long that gap has held. "vs median" and "Held" need about a day of history; until then the score falls back to poe.ninja's % change.
   </p>
 </div>
 
@@ -52,6 +52,9 @@
           <th class="num">Value ({{ denom.suffix() }})</th>
           <th class="num">Volume ({{ denom.suffix() }})</th>
           <th class="num">Change</th>
+          <th class="num" title="Price vs its median over stored history">vs median</th>
+          <th class="num" title="Share of the last 24 snapshots on the same side of the median">Held</th>
+          <th class="num" title="Liquidity-adjusted score: edge × depth × how long it held">Score</th>
           <th>Trend</th>
         </tr>
       </thead>
@@ -65,10 +68,13 @@
             <td class="num" [class.positive]="line.spark_total_change >= 0" [class.negative]="line.spark_total_change < 0">
               {{ line.spark_total_change >= 0 ? '+' : '' }}{{ line.spark_total_change }}%
             </td>
+            <td class="num" [class.positive]="(line.signals?.vsMedian ?? 0) > 0" [class.negative]="(line.signals?.vsMedian ?? 0) < 0">{{ fmtPct(line.signals?.vsMedian) }}</td>
+            <td class="num">{{ fmtHeld(line.signals?.held) }}</td>
+            <td class="num"><span class="tier" [attr.data-tier]="line.signals?.tier">{{ line.signals?.tier }}</span> {{ line.signals?.score ?? '—' }}</td>
             <td><app-sparkline [data]="line.sparkline" [positive]="line.spark_total_change >= 0" /></td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="muted">No liquid currency markets moving more than {{ minChange }}% right now.</td></tr>
+          <tr><td colspan="9" class="muted">No liquid currency markets moving more than {{ minChange }}% right now.</td></tr>
         }
       </tbody>
     </table>
@@ -90,6 +96,9 @@
           <th class="num">Value ({{ denom.suffix() }})</th>
           <th class="num">Listings</th>
           <th class="num">Change</th>
+          <th class="num" title="Price vs its median over stored history">vs median</th>
+          <th class="num" title="Share of the last 24 snapshots on the same side of the median">Held</th>
+          <th class="num" title="Liquidity-adjusted score: edge × depth × how long it held">Score</th>
           <th>Trend</th>
         </tr>
       </thead>
@@ -101,10 +110,13 @@
             <td class="num">{{ denom.formatNumber(denom.convert(line.primary_value) ?? 0) }}</td>
             <td class="num">{{ line.listing_count }}</td>
             <td class="num positive">+{{ line.spark_total_change }}%</td>
+            <td class="num" [class.positive]="(line.signals?.vsMedian ?? 0) > 0" [class.negative]="(line.signals?.vsMedian ?? 0) < 0">{{ fmtPct(line.signals?.vsMedian) }}</td>
+            <td class="num">{{ fmtHeld(line.signals?.held) }}</td>
+            <td class="num"><span class="tier" [attr.data-tier]="line.signals?.tier">{{ line.signals?.tier }}</span> {{ line.signals?.score ?? '—' }}</td>
             <td><app-sparkline [data]="line.sparkline" [positive]="true" /></td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="muted">No liquid items rising more than {{ minChange }}% right now.</td></tr>
+          <tr><td colspan="9" class="muted">No liquid items rising more than {{ minChange }}% right now.</td></tr>
         }
       </tbody>
     </table>
@@ -126,6 +138,9 @@
           <th class="num">Value ({{ denom.suffix() }})</th>
           <th class="num">Listings</th>
           <th class="num">Change</th>
+          <th class="num" title="Price vs its median over stored history">vs median</th>
+          <th class="num" title="Share of the last 24 snapshots on the same side of the median">Held</th>
+          <th class="num" title="Liquidity-adjusted score: edge × depth × how long it held">Score</th>
           <th>Trend</th>
         </tr>
       </thead>
@@ -137,10 +152,13 @@
             <td class="num">{{ denom.formatNumber(denom.convert(line.primary_value) ?? 0) }}</td>
             <td class="num">{{ line.listing_count }}</td>
             <td class="num positive">+{{ line.spark_total_change }}%</td>
+            <td class="num" [class.positive]="(line.signals?.vsMedian ?? 0) > 0" [class.negative]="(line.signals?.vsMedian ?? 0) < 0">{{ fmtPct(line.signals?.vsMedian) }}</td>
+            <td class="num">{{ fmtHeld(line.signals?.held) }}</td>
+            <td class="num"><span class="tier" [attr.data-tier]="line.signals?.tier">{{ line.signals?.tier }}</span> {{ line.signals?.score ?? '—' }}</td>
             <td><app-sparkline [data]="line.sparkline" [positive]="true" /></td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="muted">No scarce items spiking more than {{ minChange }}% right now.</td></tr>
+          <tr><td colspan="9" class="muted">No scarce items spiking more than {{ minChange }}% right now.</td></tr>
         }
       </tbody>
     </table>

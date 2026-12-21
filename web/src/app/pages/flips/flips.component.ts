@@ -80,6 +80,15 @@ export class FlipsComponent implements OnInit {
       });
   }
 
+  fmtPct(v: number | null | undefined): string {
+    if (v === null || v === undefined) return '—';
+    return `${v > 0 ? '+' : ''}${v}%`;
+  }
+
+  fmtHeld(v: number | null | undefined): string {
+    return v === null || v === undefined ? '—' : `${Math.round(v * 100)}%`;
+  }
+
   fmtVolume(divine: number | null): string {
     if (divine === null) return '—';
     const v = this.denom.convert(divine) ?? 0;

@@ -50,6 +50,8 @@
           <th class="num" (click)="sortBy('volume_primary_value')">Volume ({{ denom.suffix() }}){{ arrow('volume_primary_value') }}</th>
           <th>Best pair</th>
           <th class="num" (click)="sortBy('spark_total_change')">7-period change{{ arrow('spark_total_change') }}</th>
+          <th class="num" title="Price vs its median over stored history">vs median</th>
+          <th class="num" title="Current volume vs its average over stored history">Vol ×</th>
           <th>Trend</th>
         </tr>
       </thead>
@@ -70,12 +72,18 @@
             <td class="num" [class.positive]="(line.spark_total_change ?? 0) >= 0" [class.negative]="(line.spark_total_change ?? 0) < 0">
               {{ (line.spark_total_change ?? 0) >= 0 ? '+' : '' }}{{ line.spark_total_change }}%
             </td>
+            <td class="num" [class.positive]="(line.signals?.vsMedian ?? 0) > 0" [class.negative]="(line.signals?.vsMedian ?? 0) < 0">
+              {{ line.signals?.vsMedian === null || line.signals?.vsMedian === undefined ? '—' : ((line.signals!.vsMedian! > 0 ? '+' : '') + line.signals!.vsMedian + '%') }}
+            </td>
+            <td class="num" [class.positive]="(line.signals?.volumeRatio ?? 1) >= 1.5" [class.negative]="(line.signals?.volumeRatio ?? 1) <= 0.5">
+              {{ line.signals?.volumeRatio ?? '—' }}
+            </td>
             <td>
               <app-sparkline [data]="line.sparkline" [positive]="(line.spark_total_change ?? 0) >= 0" />
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="6" class="muted">No matches for "{{ query }}" in {{ selectedType | typeName }}.</td></tr>
+          <tr><td colspan="8" class="muted">No matches for "{{ query }}" in {{ selectedType | typeName }}.</td></tr>
         }
       </tbody>
     </table>

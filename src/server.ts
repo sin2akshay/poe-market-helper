@@ -5,6 +5,7 @@ import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONFIG } from "./config.ts";
 import { createEnricher } from "./enrich.ts";
+import { getSignalIndex, withSignals } from "./signals.ts";
 import {
   openDb,
   getLatestFetchedAt,
@@ -24,7 +25,17 @@ const ASSETS_DIR = fileURLToPath(new URL("../data/assets", import.meta.url));
 
 const db = openDb();
 
-const { enrichCurrency, enrichItem } = createEnricher(ASSETS_DIR, "/assets/");
+const enrichers = createEnricher(ASSETS_DIR, "/assets/");
+const { enrichCurrency, enrichItem } = enrichers;
+
+/** Enrichers that also attach history-based signals for the given snapshot. */
+function signalEnrichers(fetchedAt: number) {
+  const idx = getSignalIndex(db, fetchedAt);
+  return {
+    currency: (l: any) => withSignals(enrichCurrency(l), "currency", idx.currency),
+    item: (l: any) => withSignals(enrichItem(l), "item", idx.items),
+  };
+}
 
 function json(res: import("node:http").ServerResponse, status: number, body: unknown) {
   const payload = JSON.stringify(body);
@@ -136,7 +147,7 @@ const server = createServer(async (req, res) => {
     if (url.pathname === "/api/currency") {
       if (fetchedAt === null) return json(res, 404, { error: "No data yet" });
       const type = url.searchParams.get("type") ?? undefined;
-      const lines = getCurrencySnapshot(db, { type, fetchedAt }).map(enrichCurrency);
+      const lines = getCurrencySnapshot(db, { type, fetchedAt }).map(signalEnrichers(fetchedAt).currency);
       return json(res, 200, { fetchedAt, type: type ?? "all", lines });
     }
 
@@ -158,7 +169,7 @@ const server = createServer(async (req, res) => {
         ? Number(url.searchParams.get("maxListings"))
         : undefined;
       const lines = getItemSnapshot(db, { type, fetchedAt, sort, dir, limit, maxListings }).map(
-        enrichItem,
+        signalEnrichers(fetchedAt).item,
       );
       return json(res, 200, { fetchedAt, type: type ?? "all", lines });
     }
@@ -192,11 +203,14 @@ const server = createServer(async (req, res) => {
         minVolume,
         limit,
       });
+      const se = signalEnrichers(fetchedAt);
+      const byScore = <T extends { signals: { score: number } }>(l: T[]) =>
+        l.sort((a, b) => b.signals.score - a.signals.score);
       return json(res, 200, {
         fetchedAt,
-        items: (items as any[]).map(enrichItem),
-        liquidItems: (liquidItems as any[]).map(enrichItem),
-        currencies: (currencies as any[]).map(enrichCurrency),
+        items: byScore((items as any[]).map(se.item)),
+        liquidItems: byScore((liquidItems as any[]).map(se.item)),
+        currencies: byScore((currencies as any[]).map(se.currency)),
       });
     }
 

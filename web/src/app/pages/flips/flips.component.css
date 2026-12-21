@@ -34,3 +34,15 @@
 .card {
   margin-bottom: 24px;
 }
+
+.tier {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(128, 128, 128, 0.18);
+  color: var(--text-muted);
+}
+.tier[data-tier='thin'] { background: rgba(200, 80, 60, 0.2); }
+.tier[data-tier='deep'] { background: rgba(60, 160, 90, 0.2); }
