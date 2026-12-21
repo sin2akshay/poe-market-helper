@@ -196,7 +196,7 @@ async function main() {
     for (const type of types) {
       try {
         const overview = await fetchCurrencyExchangeOverview(league, type);
-        for (const item of overview.core.items) {
+        for (const item of overview.items) {
           if (!item.image || item.id in manifest.currency) continue;
           const filename = urlToFilename(item.image);
           manifest.currency[item.id] = filename;
