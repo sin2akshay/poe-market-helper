@@ -356,6 +356,22 @@ export function getRatioHistory(db: DatabaseSync, league?: string) {
   return [...byTime.entries()].map(([fetched_at, rates]) => ({ fetched_at, ...rates }));
 }
 
+/**
+ * True when every point of the 7-period sparkline has data. poe.ninja leaves
+ * gaps (null) for periods with no trades, so a gap means a thin or just-listed
+ * market where "% change" is measured from a near-zero base and is noise
+ * (e.g. +2875% on a barely traded item).
+ */
+function hasFullSparkline(sparklineJson: string | null): boolean {
+  if (!sparklineJson) return false;
+  try {
+    const pts = JSON.parse(sparklineJson);
+    return Array.isArray(pts) && pts.length >= 3 && pts.every((p) => typeof p === "number");
+  } catch {
+    return false;
+  }
+}
+
 function stddev(values: number[]): number {
   if (values.length < 2) return 0;
   const mean = values.reduce((a, b) => a + b, 0) / values.length;
@@ -421,25 +437,33 @@ export function getInsights(db: DatabaseSync, fetchedAt: number, league?: string
   }>;
 
   // Liquid movers only: volume >= 5 divine keeps out noise on dead markets.
-  const gainers = db
-    .prepare(
-      `SELECT item_id, overview_type, primary_value, volume_primary_value,
-              spark_total_change, sparkline_json
-       FROM currency_snapshots
-       WHERE fetched_at = ? AND volume_primary_value >= 5 AND spark_total_change > 0
-       ORDER BY spark_total_change DESC LIMIT 8`,
-    )
-    .all(fetchedAt) as CurrencyLine[];
+  const gainers = (
+    db
+      .prepare(
+        `SELECT item_id, overview_type, primary_value, volume_primary_value,
+                spark_total_change, sparkline_json
+         FROM currency_snapshots
+         WHERE fetched_at = ? AND volume_primary_value >= 5 AND spark_total_change > 0
+         ORDER BY spark_total_change DESC`,
+      )
+      .all(fetchedAt) as CurrencyLine[]
+  )
+    .filter((l) => hasFullSparkline(l.sparkline_json))
+    .slice(0, 8);
 
-  const losers = db
-    .prepare(
-      `SELECT item_id, overview_type, primary_value, volume_primary_value,
-              spark_total_change, sparkline_json
-       FROM currency_snapshots
-       WHERE fetched_at = ? AND volume_primary_value >= 5 AND spark_total_change < 0
-       ORDER BY spark_total_change ASC LIMIT 8`,
-    )
-    .all(fetchedAt) as CurrencyLine[];
+  const losers = (
+    db
+      .prepare(
+        `SELECT item_id, overview_type, primary_value, volume_primary_value,
+                spark_total_change, sparkline_json
+         FROM currency_snapshots
+         WHERE fetched_at = ? AND volume_primary_value >= 5 AND spark_total_change < 0
+         ORDER BY spark_total_change ASC`,
+      )
+      .all(fetchedAt) as CurrencyLine[]
+  )
+    .filter((l) => hasFullSparkline(l.sparkline_json))
+    .slice(0, 8);
 
   const volumeLeaders = db
     .prepare(
@@ -460,6 +484,7 @@ export function getInsights(db: DatabaseSync, fetchedAt: number, league?: string
     )
     .all(fetchedAt) as CurrencyLine[];
   const mostVolatile = volatilityPool
+    .filter((l) => hasFullSparkline(l.sparkline_json))
     .map((l) => ({ ...l, volatility: Math.round(sparklineVolatility(l.sparkline_json) * 10) / 10 }))
     .sort((a, b) => b.volatility - a.volatility)
     .slice(0, 8);
