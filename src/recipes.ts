@@ -5,8 +5,7 @@
 // Verified 2026-12-21 against ConquestCapped's 1.0 Liquid Emotions guide and
 // Maxroll's reforging guide: three of the same Liquid Emotion upgrade to one of
 // the next tier. The "Potent" and "Ancient" variants sit outside this line and
-// cannot be upgraded. The bench's gold cost is not published, so it is not
-// subtracted - this is profit before gold.
+// cannot be upgraded. The bench itself costs no gold.
 
 /** Lowest to highest tier. Ids are the poe.ninja currency ids. */
 export const EMOTION_LADDER = [
