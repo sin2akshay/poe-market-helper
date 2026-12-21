@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { PairsResponse } from './cross-flips';
 import {
   CurrencyResponse,
   FlipsResponse,
@@ -80,5 +81,9 @@ export class ApiService {
 
   getRecipes(): Observable<RecipesResponse> {
     return this.http.get<RecipesResponse>(`${this.base}/recipes`);
+  }
+
+  getPairs(): Observable<PairsResponse> {
+    return this.http.get<PairsResponse>(`${this.base}/pairs`);
   }
 }

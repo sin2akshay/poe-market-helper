@@ -8,6 +8,13 @@ export const CONFIG = {
   // Leave null to auto-pick the current non-hardcore challenge league.
   league: null as string | null,
 
+  // Per-pair prices (cross-currency flips): only currencies trading at least this
+  // much (divine) are fetched, one request each, spaced out to stay polite.
+  baseCurrencies: ["divine", "chaos", "exalted"],
+  pairMinVolume: 10,
+  pairMaxItems: 300,
+  pairDelayMs: 250,
+
   // https://poe.ninja/docs/api - accepted `type` values per overview kind.
   currencyExchangeTypes: [
     "Currency",

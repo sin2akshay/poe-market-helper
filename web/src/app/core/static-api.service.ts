@@ -6,6 +6,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
+import { PairsResponse } from './cross-flips';
 import {
   CurrencyResponse,
   FlipCurrencyLine,
@@ -60,6 +61,10 @@ export class ApiService {
 
   getMeta(): Observable<Meta> {
     return this.http.get<Meta>(`${this.base}/meta.json`);
+  }
+
+  getPairs(): Observable<PairsResponse> {
+    return this.http.get<PairsResponse>(`${this.base}/pairs.json`);
   }
 
   getRecipes(): Observable<RecipesResponse> {

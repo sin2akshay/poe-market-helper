@@ -18,6 +18,7 @@ import {
   getFlipCandidates,
   getRates,
   getInsights,
+  getPairs,
 } from "./db.ts";
 
 const PORT = Number(process.env.PORT ?? 4300);
@@ -179,6 +180,21 @@ const server = createServer(async (req, res) => {
       const id = url.searchParams.get("id");
       if (!id) return json(res, 400, { error: "id query param required" });
       return json(res, 200, { itemId: id, points: getItemHistory(db, id) });
+    }
+
+    if (url.pathname === "/api/pairs") {
+      if (fetchedAt === null) return json(res, 404, { error: "No data yet" });
+      const currencyById = new Map(
+        getCurrencySnapshot(db, { fetchedAt }).map((l) => [l.item_id, enrichCurrency(l)]),
+      );
+      return json(res, 200, {
+        fetchedAt,
+        rates: getRates(db, fetchedAt),
+        items: getPairs(db, fetchedAt).map((p) => {
+          const c: any = currencyById.get(p.item_id);
+          return { ...p, name: c?.display_name ?? p.item_id, icon: c?.icon ?? null };
+        }),
+      });
     }
 
     if (url.pathname === "/api/recipes") {

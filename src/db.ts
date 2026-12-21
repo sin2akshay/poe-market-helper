@@ -38,6 +38,17 @@ CREATE TABLE IF NOT EXISTS item_snapshots (
   spark_total_change REAL,
   sparkline_json TEXT
 );
+CREATE TABLE IF NOT EXISTS pair_snapshots (
+  fetched_at INTEGER NOT NULL,
+  league TEXT NOT NULL,
+  overview_type TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  pair_id TEXT NOT NULL,
+  rate REAL NOT NULL,
+  volume REAL
+);
+CREATE INDEX IF NOT EXISTS idx_pair_lookup ON pair_snapshots (fetched_at, item_id);
+
 CREATE INDEX IF NOT EXISTS idx_item_lookup
   ON item_snapshots (league, item_id, fetched_at);
 `;
@@ -140,6 +151,43 @@ export function insertItemSnapshots(db: DatabaseSync, rows: ItemSnapshotRow[]): 
       r.icon,
     );
   }
+}
+
+export interface PairRow {
+  fetchedAt: number;
+  league: string;
+  overviewType: string;
+  itemId: string;
+  pairId: string;
+  rate: number;
+  volume: number | null;
+}
+
+export function insertPairSnapshots(db: DatabaseSync, rows: PairRow[]): void {
+  const stmt = db.prepare(
+    `INSERT INTO pair_snapshots (fetched_at, league, overview_type, item_id, pair_id, rate, volume)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (const r of rows) {
+    stmt.run(r.fetchedAt, r.league, r.overviewType, r.itemId, r.pairId, r.rate, r.volume);
+  }
+}
+
+/** Per-currency-pair prices for the snapshot, grouped by item. */
+export function getPairs(db: DatabaseSync, fetchedAt: number) {
+  const rows = db
+    .prepare(
+      `SELECT item_id, overview_type, pair_id, rate, volume FROM pair_snapshots
+       WHERE fetched_at = ? ORDER BY item_id`,
+    )
+    .all(fetchedAt) as Array<{ item_id: string; overview_type: string; pair_id: string; rate: number; volume: number | null }>;
+  const byItem = new Map<string, { item_id: string; overview_type: string; pairs: Array<{ id: string; rate: number; volume: number | null }> }>();
+  for (const r of rows) {
+    let e = byItem.get(r.item_id);
+    if (!e) byItem.set(r.item_id, (e = { item_id: r.item_id, overview_type: r.overview_type, pairs: [] }));
+    e.pairs.push({ id: r.pair_id, rate: r.rate, volume: r.volume });
+  }
+  return [...byItem.values()];
 }
 
 // ---- Read helpers used by the API server ----

@@ -7,11 +7,18 @@ import type {
 
 const BASE = "https://poe.ninja/poe2/api/economy";
 
+export class RateLimitedError extends Error {
+  constructor(url: string) {
+    super(`poe.ninja rate limited us (429): ${url}`);
+  }
+}
+
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, {
     headers: { "User-Agent": CONFIG.userAgent },
   });
   if (!res.ok) {
+    if (res.status === 429) throw new RateLimitedError(url);
     throw new Error(`poe.ninja request failed: ${res.status} ${res.statusText} (${url})`);
   }
   return (await res.json()) as T;
@@ -26,6 +33,17 @@ export function fetchCurrencyExchangeOverview(
   type: string,
 ): Promise<CurrencyExchangeOverview> {
   const url = `${BASE}/exchange/current/overview?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}`;
+  return getJson(url);
+}
+
+export interface ExchangeDetails {
+  item: { id: string; name: string };
+  /** One entry per currency the item trades against; `rate` is the item's price in that currency. */
+  pairs: Array<{ id: string; rate: number; volumePrimaryValue: number }>;
+}
+
+export function fetchExchangeDetails(league: string, type: string, id: string): Promise<ExchangeDetails> {
+  const url = `${BASE}/exchange/current/details?league=${encodeURIComponent(league)}&type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`;
   return getJson(url);
 }
 

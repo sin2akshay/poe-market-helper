@@ -26,6 +26,7 @@ import {
   getItemHistory,
   getRates,
   getInsights,
+  getPairs,
 } from "./db.ts";
 
 const outDir = resolve(process.argv[2] ?? fileURLToPath(new URL("../web/public/data", import.meta.url)));
@@ -81,6 +82,18 @@ write("recipes.json", {
   recipes: computeRecipeFlips(getCurrencySnapshot(db, { fetchedAt }).map(enrichCurrency) as any[], {
     // Hide margins under 5 exalted: not worth the manual bench work.
     minProfit: exPerDiv ? 5 / exPerDiv : 0,
+  }),
+});
+
+const currencyById = new Map(
+  getCurrencySnapshot(db, { fetchedAt }).map((l) => [l.item_id, enrichers.enrichCurrency(l)]),
+);
+write("pairs.json", {
+  fetchedAt,
+  rates: getRates(db, fetchedAt),
+  items: getPairs(db, fetchedAt).map((p) => {
+    const c: any = currencyById.get(p.item_id);
+    return { ...p, name: c?.display_name ?? p.item_id, icon: c?.icon ?? null };
   }),
 });
 

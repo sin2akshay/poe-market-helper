@@ -31,6 +31,77 @@
   </label>
 </div>
 
+@if (pairs) {
+  <div class="strategy-header">
+    <p class="section-label">Cross-currency flips — same item, different price in each currency</p>
+    <p class="muted strategy-hint">
+      poe.ninja prices each item separately against divine, chaos and exalted. Buy with the
+      currency where it is cheapest, sell it for the one where it is dearest. Click a row for the steps.
+    </p>
+  </div>
+  <div class="toolbar">
+    <label>
+      Min P&amp;L %
+      <input type="number" [(ngModel)]="crossMinPnl" (ngModelChange)="recomputeCross()" />
+    </label>
+    <label>
+      Min volume, weakest side (divine)
+      <input type="number" [(ngModel)]="crossMinVolume" (ngModelChange)="recomputeCross()" />
+    </label>
+  </div>
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Buy with → sell for</th>
+          <th class="num">P&amp;L</th>
+          <th class="num" title="Volume of the thinner of the two markets, in divine, as reported by poe.ninja">Volume (div)</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (f of crossFlips.slice(0, 40); track crossKey(f)) {
+          @if (matches(f.item.name, f.item.overview_type)) {
+            <tr class="row" (click)="toggleCross(f)">
+              <td><span class="name-cell">@if (f.item.icon) {<img class="game-icon" [src]="f.item.icon" [alt]="f.item.name" loading="lazy" />}{{ f.item.name }}</span></td>
+              <td>{{ curShort(f.buy) }} → {{ curShort(f.sell) }}</td>
+              <td class="num positive">+{{ f.pnlPct.toFixed(1) }}%</td>
+              <td class="num"><span class="tier" [attr.data-tier]="f.minVolume < 20 ? 'thin' : f.minVolume >= 100 ? 'deep' : 'medium'">{{ denom.formatNumber(f.minVolume) }}</span></td>
+            </tr>
+            @if (openCross === crossKey(f)) {
+              @let s = crossSteps(f);
+              @if (s) {
+                <tr class="recipe-steps">
+                  <td colspan="4">
+                    <ol>
+                      <li>Buy {{ f.item.name }} with <strong>{{ currencyName(f.buy) }}</strong>: it costs {{ denom.formatNumber(f.buyPrice) }} {{ curShort(f.buy) }} each there.
+                        Pay {{ denom.formatNumber(s.pay) }} {{ curShort(f.buy) }}, receive about {{ denom.formatNumber(s.items) }}.</li>
+                      <li>Sell them for <strong>{{ currencyName(f.sell) }}</strong>: it sells for {{ denom.formatNumber(f.sellPrice) }} {{ curShort(f.sell) }} each there.
+                        {{ denom.formatNumber(s.items) }} × {{ denom.formatNumber(f.sellPrice) }} = {{ denom.formatNumber(s.receive) }} {{ curShort(f.sell) }}.</li>
+                      <li>Convert back: {{ denom.formatNumber(s.receive) }} {{ curShort(f.sell) }} is worth about {{ denom.formatNumber(s.receiveInBuy) }} {{ curShort(f.buy) }},
+                        so {{ denom.formatNumber(s.pay) }} {{ curShort(f.buy) }} became {{ denom.formatNumber(s.receiveInBuy) }} {{ curShort(f.buy) }}
+                        (<strong>+{{ f.pnlPct.toFixed(1) }}%</strong>).</li>
+                    </ol>
+                    <p class="muted">
+                      Prices are poe.ninja's last reported rates for each market, not live listings, and they
+                      can be one-sided: big gaps often sit on thin markets, or reflect stock that is gone by the time you
+                      trade. The thinner side traded about {{ denom.formatNumber(f.minVolume) }} divine. The Currency Exchange's gold
+                      fee is not included (I don't have a reliable formula for it), and converting between currencies has
+                      its own spread. Check the live exchange first, and start small.
+                    </p>
+                  </td>
+                </tr>
+              }
+            }
+          }
+        } @empty {
+          <tr><td colspan="4" class="muted">No cross-currency gaps above {{ crossMinPnl }}% with at least {{ crossMinVolume }} divine of volume.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
 @if (loading) {
   <p class="muted">Loading…</p>
 } @else if (error) {

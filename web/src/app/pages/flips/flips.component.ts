@@ -6,6 +6,7 @@ import { ApiService } from '../../core/api.service';
 import { DenomService } from '../../core/denom.service';
 import { FlipCurrencyLine, FlipItemLine, RecipeFlip } from '../../core/models';
 import { TypeNamePipe } from '../../core/type-name.pipe';
+import { BaseCurrency, CrossFlip, PairsResponse, computeCrossFlips, flipSteps } from '../../core/cross-flips';
 import { SparklineComponent } from '../../shared/sparkline.component';
 
 @Component({
@@ -29,9 +30,15 @@ export class FlipsComponent implements OnInit {
   liquidItems: FlipItemLine[] = [];
   snipes: FlipItemLine[] = [];
   recipes: RecipeFlip[] = [];
+
+  pairs: PairsResponse | null = null;
+  crossMinPnl = 25;
+  crossMinVolume = 10;
+  crossFlips: CrossFlip[] = [];
+  openCross: string | null = null;
   openRecipe: string | null = null;
 
-  private matches(name: string, category: string | null): boolean {
+  matches(name: string, category: string | null): boolean {
     const q = this.query.trim().toLowerCase();
     if (!q) return true;
     return name.toLowerCase().includes(q) || (category ?? '').toLowerCase().includes(q);
@@ -55,6 +62,7 @@ export class FlipsComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.loadPairs();
     this.api
       .getRecipes()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -71,6 +79,44 @@ export class FlipsComponent implements OnInit {
   currencyName(currency: string | null): string {
     const names: Record<string, string> = { divine: 'Divine Orbs', chaos: 'Chaos Orbs', exalted: 'Exalted Orbs' };
     return currency ? (names[currency] ?? currency) : 'the usual currency';
+  }
+
+  private loadPairs(): void {
+    this.api
+      .getPairs()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (p) => {
+          this.pairs = p;
+          this.recomputeCross();
+        },
+        error: () => (this.pairs = null)
+      });
+  }
+
+  recomputeCross(): void {
+    if (!this.pairs) return;
+    this.crossFlips = computeCrossFlips(this.pairs.items, this.pairs.rates, {
+      minPnlPct: this.crossMinPnl,
+      minVolume: this.crossMinVolume
+    });
+  }
+
+  crossKey(f: CrossFlip): string {
+    return `${f.item.item_id}:${f.buy}`;
+  }
+
+  toggleCross(f: CrossFlip): void {
+    const k = this.crossKey(f);
+    this.openCross = this.openCross === k ? null : k;
+  }
+
+  crossSteps(f: CrossFlip) {
+    return this.pairs ? flipSteps(f, this.pairs.rates) : null;
+  }
+
+  curShort(c: BaseCurrency | string): string {
+    return ({ divine: 'div', chaos: 'c', exalted: 'ex' } as Record<string, string>)[c] ?? c;
   }
 
   recipeKey(r: RecipeFlip): string {

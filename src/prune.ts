@@ -14,6 +14,8 @@ if (latest !== null) {
     db.prepare(`UPDATE ${table} SET sparkline_json = NULL WHERE fetched_at < ?`).run(latest);
     db.prepare(`DELETE FROM ${table} WHERE fetched_at < ?`).run(cutoff);
   }
+  // Per-pair prices are only used for the newest snapshot.
+  db.prepare(`DELETE FROM pair_snapshots WHERE fetched_at < ?`).run(latest);
   db.exec("VACUUM");
   console.log(`Pruned: kept ${retainDays} days of history, sparklines only for the latest snapshot.`);
 }
