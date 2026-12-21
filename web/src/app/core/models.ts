@@ -11,7 +11,13 @@ export interface Signals {
   score: number;
 }
 
+export interface Game {
+  id: string;
+  name: string;
+}
+
 export interface Summary {
+  game?: Game;
   league: string | null;
   fetchedAt: number;
   chaosPerDivine: number | null;
@@ -168,6 +174,7 @@ export interface HistoryPoint {
 }
 
 export interface Meta {
+  game?: Game;
   league: string | null;
   currencyExchangeTypes: string[];
   stashItemTypes: string[];

@@ -11,7 +11,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONFIG } from "./config.ts";
+import { CONFIG, GAME } from "./config.ts";
 import { createEnricher } from "./enrich.ts";
 import { historyKey } from "./history-key.ts";
 import { computeRecipeFlips } from "./recipes.ts";
@@ -59,11 +59,12 @@ function write(rel: string, body: unknown) {
 }
 
 write("meta.json", {
+  game: { id: GAME.id, name: GAME.name },
   league: league ?? CONFIG.league,
   currencyExchangeTypes: CONFIG.currencyExchangeTypes,
   stashItemTypes: CONFIG.stashItemTypes,
 });
-write("summary.json", { ...summary, ...getRates(db, fetchedAt) });
+write("summary.json", { ...summary, ...getRates(db, fetchedAt), game: { id: GAME.id, name: GAME.name } });
 
 const insights = getInsights(db, fetchedAt, league);
 write("insights.json", {

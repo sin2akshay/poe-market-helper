@@ -1,11 +1,11 @@
-import { CONFIG } from "../config.ts";
+import { CONFIG, GAME } from "../config.ts";
 import type {
   CurrencyExchangeOverview,
   League,
   StashItemOverview,
 } from "./types.ts";
 
-const BASE = "https://poe.ninja/poe2/api/economy";
+const BASE = `https://poe.ninja/${GAME.ninjaPath}/api/economy`;
 
 export class RateLimitedError extends Error {
   constructor(url: string) {

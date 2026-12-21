@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONFIG } from "./config.ts";
+import { CONFIG, GAME } from "./config.ts";
 import { createEnricher } from "./enrich.ts";
 import { computeRecipeFlips } from "./recipes.ts";
 import { getSignalIndex, withSignals } from "./signals.ts";
@@ -119,6 +119,7 @@ const server = createServer(async (req, res) => {
 
     if (url.pathname === "/api/meta") {
       return json(res, 200, {
+        game: { id: GAME.id, name: GAME.name },
         league: CONFIG.league,
         currencyExchangeTypes: CONFIG.currencyExchangeTypes,
         stashItemTypes: CONFIG.stashItemTypes,
@@ -129,7 +130,7 @@ const server = createServer(async (req, res) => {
       const summary = getSummary(db);
       if (!summary) return json(res, 404, { error: "No data yet - run `npm run ingest`." });
       const rates = getRates(db, summary.fetchedAt);
-      return json(res, 200, { ...summary, ...rates });
+      return json(res, 200, { ...summary, ...rates, game: { id: GAME.id, name: GAME.name } });
     }
 
     if (url.pathname === "/api/insights") {

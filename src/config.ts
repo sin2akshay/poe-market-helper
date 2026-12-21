@@ -1,3 +1,10 @@
+/**
+ * Which game this instance tracks. poe.ninja serves each game under its own
+ * path (/poe2/..., and for Path of Exile 1 a different one), so adding a game
+ * starts here. Only poe2 is implemented today.
+ */
+export const GAME = { id: "poe2", name: "Path of Exile 2", ninjaPath: "poe2" } as const;
+
 export const CONFIG = {
   // poe.ninja asks for a descriptive User-Agent identifying the app + a contact.
   userAgent: "PoE2EconomyTracker/0.1.0 (+https://github.com/sin2akshay/poe-market-helper)",
