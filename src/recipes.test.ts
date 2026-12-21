@@ -4,6 +4,7 @@ import { computeRecipeFlips, EMOTION_LADDER } from "./recipes.ts";
 
 const line = (id: string, price: number, vol = 100) => ({
   item_id: id, display_name: id, icon: null, primary_value: price, volume_primary_value: vol,
+  max_volume_currency: "divine", max_volume_rate: 1 / price,
 });
 
 test("3-to-1 upgrade profit is output minus three inputs", () => {
@@ -37,4 +38,13 @@ test("chain lists every round with counts", () => {
   const [r] = computeRecipeFlips(lines, { minProfitPct: 0 });
   assert.deepEqual(r.chain.map((c) => c.count), [27, 9, 3, 1]);
   assert.equal(r.chain[1].name, EMOTION_LADDER[7]); // not in the lines -> falls back to its id
+});
+
+test("prices are also given in the currency each item mostly trades in", () => {
+  const a = { ...line(EMOTION_LADDER[8], 2.49), max_volume_currency: "chaos", max_volume_rate: 0.1 };
+  const [r] = computeRecipeFlips([a, line(EMOTION_LADDER[9], 8.39)], { minProfitPct: 0 });
+  assert.equal(r.buyCurrency, "chaos");
+  assert.equal(r.buyUnitPriceIn, 10);
+  assert.equal(r.sellCurrency, "divine");
+  assert.ok(Math.abs(r.sellPriceIn! - 8.39) < 1e-9);
 });

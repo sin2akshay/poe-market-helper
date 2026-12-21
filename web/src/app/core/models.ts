@@ -183,6 +183,10 @@ export interface RecipeFlip {
   steps: number;
   chain: Array<{ name: string; count: number }>;
   inputCount: number;
+  buyCurrency: string | null;
+  buyUnitPriceIn: number | null;
+  sellCurrency: string | null;
+  sellPriceIn: number | null;
   unitPrice: number;
   outputPrice: number;
   cost: number;

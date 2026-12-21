@@ -29,6 +29,9 @@ export interface RecipeLineInput {
   icon: string | null;
   primary_value: number;
   volume_primary_value: number | null;
+  /** The currency this item trades most in, and how many of the item one unit of that currency buys. */
+  max_volume_currency: string | null;
+  max_volume_rate: number | null;
 }
 
 export interface RecipeFlip {
@@ -45,6 +48,11 @@ export interface RecipeFlip {
   /** How many of the starting item you need to buy. */
   inputCount: number;
   /** Prices in divine. */
+  /** Currency id (divine, chaos, exalted, ...) the buy side trades most in, and the unit price in it. */
+  buyCurrency: string | null;
+  buyUnitPriceIn: number | null;
+  sellCurrency: string | null;
+  sellPriceIn: number | null;
   unitPrice: number;
   outputPrice: number;
   cost: number;
@@ -65,6 +73,11 @@ export interface RecipeOptions {
   /** Skip chains needing more inputs than this: too much manual bench work, and buying that many moves the price. */
   maxInputs?: number;
   maxResults?: number;
+}
+
+/** Price of one unit in the currency it mostly trades in (poe.ninja's rate is units of the item per 1 of that currency). */
+function priceIn(l: RecipeLineInput): number | null {
+  return l.max_volume_currency && l.max_volume_rate && l.max_volume_rate > 0 ? 1 / l.max_volume_rate : null;
 }
 
 export function computeRecipeFlips(lines: RecipeLineInput[], opts: RecipeOptions = {}): RecipeFlip[] {
@@ -103,6 +116,10 @@ export function computeRecipeFlips(lines: RecipeLineInput[], opts: RecipeOptions
           count: RECIPE_RATIO ** (steps - k),
         })),
         inputCount,
+        buyCurrency: from.max_volume_currency,
+        buyUnitPriceIn: priceIn(from),
+        sellCurrency: to.max_volume_currency,
+        sellPriceIn: priceIn(to),
         unitPrice: from.primary_value,
         outputPrice: to.primary_value,
         cost,

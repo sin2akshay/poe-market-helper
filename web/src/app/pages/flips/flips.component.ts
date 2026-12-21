@@ -61,6 +61,18 @@ export class FlipsComponent implements OnInit {
       .subscribe({ next: (r) => (this.recipes = r.recipes), error: () => (this.recipes = []) });
   }
 
+  /** "0.259 div", "6.2 c", "81 ex" - price in the currency the item mostly trades in. */
+  inCurrency(amount: number | null, currency: string | null): string {
+    if (amount === null || !currency) return '—';
+    const short: Record<string, string> = { divine: 'div', chaos: 'c', exalted: 'ex' };
+    return `${this.denom.formatNumber(amount)} ${short[currency] ?? currency}`;
+  }
+
+  currencyName(currency: string | null): string {
+    const names: Record<string, string> = { divine: 'Divine Orbs', chaos: 'Chaos Orbs', exalted: 'Exalted Orbs' };
+    return currency ? (names[currency] ?? currency) : 'the usual currency';
+  }
+
   recipeKey(r: RecipeFlip): string {
     return `${r.fromId}>${r.toId}`;
   }
