@@ -6,7 +6,7 @@ import { ApiService } from '../../core/api.service';
 import { DenomService } from '../../core/denom.service';
 import { FlipCurrencyLine, FlipItemLine, RecipeFlip } from '../../core/models';
 import { TypeNamePipe } from '../../core/type-name.pipe';
-import { BaseCurrency, CrossFlip, PairsResponse, computeCrossFlips, flipSteps } from '../../core/cross-flips';
+import { BaseCurrency, CrossFlip, PairsResponse, SUSPECT_PNL_PCT, computeCrossFlips, flipSteps, rankCrossFlips } from '../../core/cross-flips';
 import { SparklineComponent } from '../../shared/sparkline.component';
 
 @Component({
@@ -33,7 +33,8 @@ export class FlipsComponent implements OnInit {
 
   pairs: PairsResponse | null = null;
   crossMinPnl = 25;
-  crossMinVolume = 10;
+  crossMinVolume = 100;
+  readonly suspectPct = SUSPECT_PNL_PCT;
   crossFlips: CrossFlip[] = [];
   openCross: string | null = null;
   openRecipe: string | null = null;
@@ -96,10 +97,12 @@ export class FlipsComponent implements OnInit {
 
   recomputeCross(): void {
     if (!this.pairs) return;
-    this.crossFlips = computeCrossFlips(this.pairs.items, this.pairs.rates, {
-      minPnlPct: this.crossMinPnl,
-      minVolume: this.crossMinVolume
-    });
+    this.crossFlips = rankCrossFlips(
+      computeCrossFlips(this.pairs.items, this.pairs.rates, {
+        minPnlPct: this.crossMinPnl,
+        minVolume: this.crossMinVolume
+      })
+    );
   }
 
   crossKey(f: CrossFlip): string {

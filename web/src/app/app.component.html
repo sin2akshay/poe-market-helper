@@ -5,6 +5,11 @@
     @if (summary(); as s) {
       <span class="game-tag" title="Game">{{ s.game?.name ?? 'Path of Exile 2' }}</span>
       <span class="league-tag" title="League">{{ s.league }}</span>
+      @if (s.fetchedAt) {
+        <span class="age-tag" [class.stale]="isStale(s.fetchedAt, now())" title="When these prices were fetched from poe.ninja">
+          Prices {{ ageLabel(s.fetchedAt, now()) }}
+        </span>
+      }
     }
   </div>
   <nav>

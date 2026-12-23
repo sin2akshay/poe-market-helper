@@ -1,0 +1,5 @@
+# Changelog
+
+## 2026-12-23
+- The header shows how old the prices are and turns red after 2 hours. GitHub runs the hourly schedule hours late, so the site no longer claims to be hourly.
+- Flip finder: cross-currency flips now need 100 divine of volume on the thinner side by default (was 10), and gaps over 50% are marked "check" and listed after the believable ones.

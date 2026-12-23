@@ -37,6 +37,7 @@
     <p class="muted strategy-hint">
       poe.ninja prices each item separately against divine, chaos and exalted. Buy with the
       currency where it is cheapest, sell it for the one where it is dearest. Click a row for the steps.
+      Gaps over {{ suspectPct }}% are marked "check" and listed last: they are usually a stale or one-sided rate.
     </p>
   </div>
   <div class="toolbar">
@@ -60,12 +61,12 @@
         </tr>
       </thead>
       <tbody>
-        @for (f of crossFlips.slice(0, 40); track crossKey(f)) {
+        @for (f of crossFlips; track crossKey(f)) {
           @if (matches(f.item.name, f.item.overview_type)) {
             <tr class="row" (click)="toggleCross(f)">
               <td><span class="name-cell">@if (f.item.icon) {<img class="game-icon" [src]="f.item.icon" [alt]="f.item.name" loading="lazy" />}{{ f.item.name }}</span></td>
               <td>{{ curShort(f.buy) }} → {{ curShort(f.sell) }}</td>
-              <td class="num positive">+{{ f.pnlPct.toFixed(1) }}%</td>
+              <td class="num positive">+{{ f.pnlPct.toFixed(1) }}%@if (f.pnlPct > suspectPct) { <span class="tier" data-tier="thin" title="Gap too big to trust: check the live exchange">check</span>}</td>
               <td class="num"><span class="tier" [attr.data-tier]="f.minVolume < 20 ? 'thin' : f.minVolume >= 100 ? 'deep' : 'medium'">{{ denom.formatNumber(f.minVolume) }}</span></td>
             </tr>
             @if (openCross === crossKey(f)) {

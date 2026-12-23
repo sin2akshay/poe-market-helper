@@ -40,6 +40,16 @@ export interface CrossFlip {
   minVolume: number;
 }
 
+/** A gap this big is more often a stale or one-sided rate than real profit. */
+export const SUSPECT_PNL_PCT = 50;
+
+/** Believable gaps first (biggest first), then the ones to check by hand. */
+export function rankCrossFlips(flips: CrossFlip[], keep = 40, keepSuspect = 10): CrossFlip[] {
+  const sane = flips.filter((f) => f.pnlPct <= SUSPECT_PNL_PCT).slice(0, keep);
+  const suspect = flips.filter((f) => f.pnlPct > SUSPECT_PNL_PCT).slice(0, keepSuspect);
+  return [...sane, ...suspect];
+}
+
 export interface FlipSteps {
   pay: number;
   buy: BaseCurrency;

@@ -1,4 +1,4 @@
-import { computeCrossFlips, flipSteps, PairItem } from './cross-flips';
+import { CrossFlip, computeCrossFlips, rankCrossFlips, flipSteps, PairItem } from './cross-flips';
 
 const rates = { chaosPerDivine: 25, exaltedPerDivine: 300 };
 
@@ -46,5 +46,14 @@ describe('cross-currency flips', () => {
     expect(s.items).toBeCloseTo(25 / 0.17, 5);
     expect(s.receive).toBeCloseTo((25 / 0.17) * 0.0144, 5); // ~2.12 div
     expect(s.receiveInBuy).toBeCloseTo(s.receive * 25, 5);
+  });
+});
+
+describe('rankCrossFlips', () => {
+  const flip = (pnlPct: number) => ({ pnlPct }) as CrossFlip;
+
+  it('puts gaps over 50% after the believable ones', () => {
+    const ranked = rankCrossFlips([flip(700), flip(49), flip(20), flip(51)]);
+    expect(ranked.map((f) => f.pnlPct)).toEqual([49, 20, 700, 51]);
   });
 });

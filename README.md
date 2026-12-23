@@ -27,7 +27,7 @@ flowchart LR
 
 ## 🌐 Hosted version (GitHub Pages)
 
-The dashboard is also published as a static site, refreshed hourly by
+The dashboard is also published as a static site, refreshed every few hours by
 [`.github/workflows/pages.yml`](.github/workflows/pages.yml):
 
 **https://sin2akshay.github.io/poe-market-helper/**
@@ -45,7 +45,7 @@ server's job ahead of time:
    and does the sort/filter/Flip Finder logic in the browser.
 4. Deploys the result to Pages.
 
-Data is only as fresh as the last run (about hourly, matching poe.ninja's own
+Data is only as fresh as the last run (GitHub often runs the hourly schedule hours late, typically 5 to 8 hours apart, so the header shows the data's age and turns red after 2 hours; poe.ninja's own
 refresh). To build the Pages version locally:
 
 ```sh
@@ -59,11 +59,11 @@ One-time setup: repo **Settings → Pages → Build and deployment → Source:
 GitHub Actions**. Scheduled workflows are paused by GitHub after 60 days
 without repo activity; re-enable under the Actions tab if that happens.
 
-### How the hourly workflow works
+### How the scheduled workflow works
 
 Everything lives in [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
 
-**When it runs:** at minute 17 of every hour (cron `17 * * * *`, times are UTC), on every push to `master`, and on demand via **Actions → Update data and deploy to GitHub Pages → Run workflow**. Runs never overlap (`concurrency: pages`).
+**When it runs:** scheduled for minute 17 of every hour, though GitHub usually starts it hours late (cron `17 * * * *`, times are UTC), on every push to `master`, and on demand via **Actions → Update data and deploy to GitHub Pages → Run workflow**. Runs never overlap (`concurrency: pages`).
 
 **What each run does, in order:**
 
@@ -116,7 +116,7 @@ Five views at `http://localhost:4300`:
 | **Overview** | Market pulse: divine exchange rate & trend, market breadth, top gainers/losers, volume leaders, volatility ranking, category heat |
 | **Currency** | Sortable table of all 14 currency types with inline sparklines, click-through to full history charts |
 | **Unique Items** | Same, filterable by category and listing count, with search across all items |
-| **Flip Finder** | Three liquidity-stratified discovery strategies: high-volume currency churn, liquid item flipping, and scarce-item sniping |
+| **Flip Finder** | Cross-currency gaps (100+ divine of volume by default; gaps over 50% are marked "check" and listed last), high-volume currency churn, liquid item flipping and scarce-item sniping |
 
 A global toggle <img src="data/assets/b21e146bc9418724.png" width="24" height="24" alt="Exalted"/> **Exalted** / <img src="data/assets/0ae4bab06320fc9e.png" width="24" height="24" alt="Chaos"/> **Chaos** / <img src="data/assets/bec83169b2973963.png" width="24" height="24" alt="Divine"/> **Divine** switches display denomination
 everywhere — values are stored in divine, rates are derived from the snapshot
@@ -173,7 +173,7 @@ poe/
 ## ⚠️ Limitations
 
 - **Flip Finder is a heuristic**, not a real order book. It uses poe.ninja's aggregate data (listing counts, price trends) — it can't see bid/ask spreads. See [docs/09-community-flip-tool-strategy-notes.md](docs/09-community-flip-tool-strategy-notes.md) for how this compares to a certain community flip tool with live spread data.
-- **Scheduling** — locally, ingest is manual (history only accumulates when you run it). The hosted site is refreshed hourly by GitHub Actions and keeps 14 days of history.
+- **Scheduling** — locally, ingest is manual (history only accumulates when you run it). The hosted site is refreshed by GitHub Actions every few hours and keeps 14 days of history.
 - **Single league** — auto-picks the current softcore challenge league.
 - **`node:sqlite` is experimental** — stable for this use case, but a Node upgrade could change its API.
 
