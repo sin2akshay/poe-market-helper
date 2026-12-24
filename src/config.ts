@@ -38,6 +38,7 @@ export const CONFIG = {
     "Delirium",
     "Breach",
     "Verisium",
+    "Forgemarks",
   ],
 
   stashItemTypes: [

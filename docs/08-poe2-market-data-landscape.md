@@ -57,7 +57,7 @@ endpoints below were hit live and confirmed working (not just summarized from do
 
 - `GET /exchange/current/overview?league={league}&type={type}`
   `type` ∈ `Currency, Fragments, Abyss, UncutGems, LineageSupportGems, Essences,
-  SoulCores, Idols, Runes, Ritual, Expedition, Delirium, Breach, Verisium`
+  SoulCores, Idols, Runes, Ritual, Expedition, Delirium, Breach, Verisium, Forgemarks`
   Response:
   ```json
   {
