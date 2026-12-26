@@ -22,6 +22,25 @@
   background: var(--surface-2);
 }
 
+.orb {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+
+.pair {
+  white-space: nowrap;
+}
+
+.pair .orb {
+  margin-left: 0;
+}
+
+td.num {
+  white-space: nowrap;
+}
+
 .history-panel {
   margin-bottom: 16px;
 }

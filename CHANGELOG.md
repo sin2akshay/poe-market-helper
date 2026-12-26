@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-26
+- Currency page: Value, Volume and Best pair now show the Divine, Chaos or Exalted Orb icon.
 - Prices now update every hour. A new timer workflow starts each update, because GitHub was running the hourly schedule 4 to 8 hours late.
 
 ## 2026-12-24

@@ -79,6 +79,16 @@ describe('CurrencyComponent', () => {
     expect(component.lines[1].item_id).toBe('divine');
   });
 
+  it('should show currency icons in the value, volume and best pair cells', () => {
+    fixture.detectChanges();
+    httpMock.expectOne('/api/meta').flush(mockMeta);
+    httpMock.expectOne('/api/currency?type=Currency').flush({ fetchedAt: 0, type: 'Currency', lines: mockCurrencyLines });
+    fixture.detectChanges();
+
+    const icons = Array.from(fixture.nativeElement.querySelectorAll('tbody tr:first-child img.orb')) as HTMLImageElement[];
+    expect(icons.map((i) => i.getAttribute('src'))).toEqual(['exalted.png', 'exalted.png', 'chaos.png']);
+  });
+
   it('should filter by search query', () => {
     fixture.detectChanges();
     httpMock.expectOne('/api/meta').flush(mockMeta);

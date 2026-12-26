@@ -66,9 +66,22 @@
                 {{ line.display_name }}
               </span>
             </td>
-            <td class="num">{{ denom.formatNumber(denom.convert(line.primary_value) ?? 0) }}</td>
-            <td class="num">{{ denom.formatNumber(denom.convert(line.volume_primary_value) ?? 0) }}</td>
-            <td class="muted">{{ line.max_volume_currency }} &#64; {{ line.max_volume_rate }}</td>
+            <td class="num">
+              {{ denom.formatNumber(denom.convert(line.primary_value) ?? 0) }}
+              <img class="orb" [src]="denom.denom() + '.png'" [alt]="denom.suffix()" />
+            </td>
+            <td class="num">
+              {{ denom.formatNumber(denom.convert(line.volume_primary_value) ?? 0) }}
+              <img class="orb" [src]="denom.denom() + '.png'" [alt]="denom.suffix()" />
+            </td>
+            <td class="muted pair">
+              @if (line.max_volume_currency) {
+                <img class="orb" [src]="line.max_volume_currency + '.png'" [alt]="line.max_volume_currency" [title]="line.max_volume_currency" />
+                &#64; {{ line.max_volume_rate }}
+              } @else {
+                —
+              }
+            </td>
             <td class="num" [class.positive]="(line.spark_total_change ?? 0) >= 0" [class.negative]="(line.spark_total_change ?? 0) < 0">
               {{ (line.spark_total_change ?? 0) >= 0 ? '+' : '' }}{{ line.spark_total_change }}%
             </td>

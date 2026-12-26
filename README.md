@@ -116,7 +116,7 @@ Five views at `http://localhost:4300`:
 |---|---|
 | **Guide** | 8 researched money-making strategies tied directly to dashboard signals, plus a pre-flip checklist and signals reference |
 | **Overview** | Market pulse: divine exchange rate & trend, market breadth, top gainers/losers, volume leaders, volatility ranking, category heat |
-| **Currency** | Sortable table of all 14 currency types with inline sparklines, click-through to full history charts |
+| **Currency** | Sortable table of all 14 currency types with inline sparklines and orb icons on prices, click-through to full history charts |
 | **Unique Items** | Same, filterable by category and listing count, with search across all items |
 | **Flip Finder** | Cross-currency gaps (100+ divine of volume by default; gaps over 50% are marked "check" and listed last), high-volume currency churn, liquid item flipping and scarce-item sniping |
 
