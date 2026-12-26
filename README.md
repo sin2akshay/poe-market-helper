@@ -27,7 +27,7 @@ flowchart LR
 
 ## 🌐 Hosted version (GitHub Pages)
 
-The dashboard is also published as a static site, refreshed every few hours by
+The dashboard is also published as a static site, refreshed hourly by
 [`.github/workflows/pages.yml`](.github/workflows/pages.yml):
 
 **https://sin2akshay.github.io/poe-market-helper/**
@@ -45,8 +45,8 @@ server's job ahead of time:
    and does the sort/filter/Flip Finder logic in the browser.
 4. Deploys the result to Pages.
 
-Data is only as fresh as the last run (GitHub often runs the hourly schedule hours late, typically 5 to 8 hours apart, so the header shows the data's age and turns red after 2 hours; poe.ninja's own
-refresh). To build the Pages version locally:
+Data is only as fresh as the last run and poe.ninja's own refresh, so the
+header shows the data's age and turns red after 2 hours. To build the Pages version locally:
 
 ```sh
 npm run ingest && npm run export:static
@@ -63,7 +63,9 @@ without repo activity; re-enable under the Actions tab if that happens.
 
 Everything lives in [`.github/workflows/pages.yml`](.github/workflows/pages.yml).
 
-**When it runs:** scheduled for minute 17 of every hour, though GitHub usually starts it hours late (cron `17 * * * *`, times are UTC), on every push to `master`, and on demand via **Actions → Update data and deploy to GitHub Pages → Run workflow**. Runs never overlap (`concurrency: pages`).
+**When it runs:** every hour, started by [`price-timer.yml`](.github/workflows/price-timer.yml) once the last run is an hour old, on every push to `master`, and on demand via **Actions → Update data and deploy to GitHub Pages → Run workflow**. Runs never overlap (`concurrency: pages`).
+
+**The timer:** GitHub ran the hourly cron 4 to 8 hours late, so `price-timer.yml` waits on a runner, starts the update and then starts its own next run. The cron lines in both workflows are only backups. To stop hourly updates, disable **Price update timer** under the Actions tab.
 
 **What each run does, in order:**
 
@@ -173,7 +175,7 @@ poe/
 ## ⚠️ Limitations
 
 - **Flip Finder is a heuristic**, not a real order book. It uses poe.ninja's aggregate data (listing counts, price trends) — it can't see bid/ask spreads. See [docs/09-community-flip-tool-strategy-notes.md](docs/09-community-flip-tool-strategy-notes.md) for how this compares to a certain community flip tool with live spread data.
-- **Scheduling** — locally, ingest is manual (history only accumulates when you run it). The hosted site is refreshed by GitHub Actions every few hours and keeps 14 days of history.
+- **Scheduling** — locally, ingest is manual (history only accumulates when you run it). The hosted site is refreshed by GitHub Actions hourly and keeps 14 days of history.
 - **Single league** — auto-picks the current softcore challenge league.
 - **`node:sqlite` is experimental** — stable for this use case, but a Node upgrade could change its API.
 

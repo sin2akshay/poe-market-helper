@@ -1,5 +1,5 @@
 // How old the price snapshot is. The hosted site depends on GitHub's scheduler,
-// which often runs hours late, so the age is shown instead of assumed.
+// which can run late, so the age is shown instead of assumed.
 
 /** Older than this and the dashboard warns. */
 export const STALE_AFTER_MS = 2 * 60 * 60 * 1000;

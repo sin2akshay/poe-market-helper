@@ -1,10 +1,10 @@
 name: Update data and deploy to GitHub Pages
 
-# Hourly: pull a fresh poe.ninja snapshot, rebuild the static JSON the
+# Hourly (started by price-timer.yml): pull a fresh poe.ninja snapshot, rebuild the static JSON the
 # dashboard reads, and publish the Angular site to GitHub Pages.
 on:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "17 * * * *" # backup; GitHub often runs it hours late
   workflow_dispatch:
   push:
     branches: [master]

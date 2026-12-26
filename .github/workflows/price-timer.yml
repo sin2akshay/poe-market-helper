@@ -1,0 +1,43 @@
+name: Price update timer
+
+# GitHub's cron is best effort and ran the hourly price update 4 to 8 hours late. This waits until the last
+# update is an hour old, starts pages.yml, then starts the next run of itself (workflow_dispatch made with
+# GITHUB_TOKEN is allowed). The wait is kept out of pages.yml so it never holds up a deploy after a push.
+# The cron line only restarts the chain if it ever breaks. To stop the timer, disable this workflow.
+on:
+  schedule: [{ cron: "47 * * * *" }]
+  workflow_dispatch:
+  push: # a change to this file starts the chain
+    branches: [master]
+    paths: [.github/workflows/price-timer.yml]
+
+permissions: { actions: write }
+concurrency: { group: price-timer, cancel-in-progress: false }
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Wait until the prices are an hour old, then update them
+        run: |
+          # Re-check after each wait: a push or a manual run may have updated them meanwhile.
+          while true; do
+            last=$(gh run list --workflow pages.yml --limit 1 --json createdAt --jq '.[0].createdAt')
+            wait=$(( $(date -d "$last" +%s) + 3600 - $(date +%s) ))
+            if [ "$wait" -le 0 ]; then break; fi
+            sleep "$wait"
+          done
+          gh workflow run pages.yml --ref master
+          sleep 60 # let the new run show up before the next timer run looks for it
+      - name: Start the next timer run
+        if: ${{ !cancelled() }}
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          # After a failure, pause so a lasting error can't restart runs back to back.
+          if [ "$STATUS" != "success" ]; then sleep 600; fi
+          gh workflow run price-timer.yml --ref master
