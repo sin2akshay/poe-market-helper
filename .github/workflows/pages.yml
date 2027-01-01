@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -110,5 +110,17 @@ jobs:
         with:
           path: web/dist/web/browser
 
+      # The uploaded site is sometimes not visible to the deploy step yet
+      # ("No artifacts named github-pages were found"), so wait and try once more.
       - id: deploy
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Wait before retrying the deploy
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy_retry
+        name: Retry the deploy
+        if: steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v4
