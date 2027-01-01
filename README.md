@@ -223,3 +223,7 @@ for the phased plan: official GGG Currency Exchange API is a possible future
 addition (needs an approved OAuth app from GGG), and true live-listing flip
 detection would need trade2-level data, which is intentionally out of scope
 for now.
+
+## ⚖️ Copyright
+
+© Akshay Kumar. All rights reserved. The code and writing here are public to read, not to copy or reuse without permission. Game art and data, price data and libraries belong to their own owners. This is a fan-made tool, not affiliated with or endorsed by Grinding Gear Games. See [LICENSE](LICENSE).

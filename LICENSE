@@ -1,0 +1,23 @@
+Copyright (c) 2026-2027 Akshay Kumar (https://github.com/sin2akshay)
+All rights reserved.
+
+This repository is public so that it can be read and so that the site can be
+hosted. It is not open source. No permission is granted to copy, modify,
+publish, distribute, sell or reuse the original code, writing or design in this
+repository, in whole or in part, without prior written permission from the
+copyright holder. The only exception is the rights that GitHub's Terms of
+Service give other GitHub users to view and fork a public repository on GitHub.
+
+Not covered by this notice
+
+The following belong to their own owners and keep their own terms. Nothing here
+claims or grants any rights over them.
+
+- Path of Exile 2 names, art, icons and game data, including the images in
+  data/assets/: Grinding Gear Games. This is a fan-made tool, not affiliated
+  with or endorsed by Grinding Gear Games.
+- Price data and any images that come from poe.ninja: their respective owners.
+- Material quoted or summarised from Grinding Gear Games' developer
+  documentation or other third-party sources in docs/: their respective owners.
+- Third-party libraries, including the packages listed in package.json and
+  web/package.json: their own licenses.
